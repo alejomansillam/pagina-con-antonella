@@ -18,6 +18,20 @@ const errorMiddleware = createMiddleware().server(async ({ next }) => {
   }
 });
 
+// Dirección oficial del portal. Las anteriores redirigen acá.
+const CANONICAL_HOST = "portal-gestion-mga.vercel.app";
+const OLD_HOSTS = new Set(["pagina-con-antonella.vercel.app"]);
+
+const canonicalHostMiddleware = createMiddleware().server(async ({ request, next }) => {
+  const url = new URL(request.url);
+  if (OLD_HOSTS.has(url.host)) {
+    url.host = CANONICAL_HOST;
+    url.protocol = "https:";
+    return new Response(null, { status: 308, headers: { location: url.toString() } });
+  }
+  return next();
+});
+
 // Start installs this automatically when src/start.ts is absent; defining the
 // file opts out, so re-add it explicitly to keep server functions protected
 // from cross-site requests.
@@ -27,5 +41,5 @@ const csrfMiddleware = createCsrfMiddleware({
 
 export const startInstance = createStart(() => ({
   functionMiddleware: [attachSupabaseAuth],
-  requestMiddleware: [errorMiddleware, csrfMiddleware],
+  requestMiddleware: [canonicalHostMiddleware, errorMiddleware, csrfMiddleware],
 }));

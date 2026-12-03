@@ -2,7 +2,7 @@
 
 Portal interno del equipo: padrones, plantillas, campañas, equipos, calendario, chat interno, constancias y capacitación.
 
-- **Sitio:** https://pagina-con-antonella.vercel.app (Vercel publica solo cada cambio en `main`).
+- **Sitio:** https://portal-gestion-mga.vercel.app (Vercel publica solo cada cambio en `main`).
 - **Base de datos, login y archivos:** Supabase, proyecto `portal-estudio`.
 - **Estructura de la base:** `supabase/schema.sql`.
 
