@@ -205,14 +205,16 @@ function Field({ label, value }: { label: string; value: string }) {
   );
 }
 
-const CHUNK = 2000;
+const CHUNK = 1000;
 
 function BaseCancelados({ base }: { base: Awaited<ReturnType<typeof importQuery.queryFn>> | undefined }) {
   const qc = useQueryClient();
   const input = useRef<HTMLInputElement>(null);
   const [progress, setProgress] = useState<string | null>(null);
+  const [fallo, setFallo] = useState<string | null>(null);
 
   const cargar = async (file: File) => {
+    setFallo(null);
     try {
       setProgress("Leyendo el Excel…");
       const wb = XLSX.read(await file.arrayBuffer(), { cellDates: true, dense: true });
@@ -243,7 +245,11 @@ function BaseCancelados({ base }: { base: Awaited<ReturnType<typeof importQuery.
       toast.success(`Base actualizada: ${cancelados.length.toLocaleString("es-AR")} cancelados`);
       await qc.invalidateQueries({ queryKey: importQuery.queryKey });
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "No se pudo cargar el Excel.");
+      const err = e as { message?: string; details?: string; hint?: string; code?: string };
+      const msg = [err.message, err.details, err.hint, err.code && `código ${err.code}`].filter(Boolean).join(" · ") || "No se pudo cargar el Excel.";
+      console.error("Carga de cancelados", e);
+      setFallo(msg);
+      toast.error(msg);
     } finally {
       setProgress(null);
       if (input.current) input.current.value = "";
@@ -267,6 +273,11 @@ function BaseCancelados({ base }: { base: Awaited<ReturnType<typeof importQuery.
       <p className="text-sm text-muted-foreground">
         Subí <strong>Consulta_Cancela_Deuda.xlsx</strong> desde la carpeta de red. Se guardan solo los registros con <strong>Cancela deuda = 1</strong> y queda disponible para todo el estudio.
       </p>
+      {fallo && (
+        <p className="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+          No se guardó: {fallo}
+        </p>
+      )}
       <input ref={input} type="file" accept=".xlsx,.xls" className="hidden" onChange={(e) => e.target.files?.[0] && cargar(e.target.files[0])} />
       <Button variant="outline" disabled={!!progress} onClick={() => input.current?.click()}>
         {progress ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Upload className="size-4" aria-hidden />}
