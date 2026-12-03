@@ -1,6 +1,7 @@
 import * as XLSX from "xlsx";
 
 import { supabase } from "@/integrations/supabase/client";
+import { HOLIDAYS, isoDate } from "@/lib/feriados";
 
 export type Fila = {
   nivel: string;
@@ -26,6 +27,7 @@ export type Config = {
   cobrado: number | null;
   pct_cobranza: number | null;
   ranking: string | null;
+  fin_periodo: string | null;
   updated_at: string;
 };
 
@@ -43,7 +45,6 @@ export const tableroQuery = {
     return {
       total: filas.find((f) => f.nivel === "total") ?? null,
       equipos: filas.filter((f) => f.nivel === "equipo").sort(orden),
-      gestores: filas.filter((f) => f.nivel === "gestor").sort(orden),
       config: (cfg.data ?? null) as Config | null,
       carga: imp.data,
     };
@@ -70,12 +71,31 @@ export function estado(vamos: number | null, objetivo: number): Estado {
   return r >= 1 ? "ok" : r >= 0.9 ? "cerca" : "bajo";
 }
 
+/** Días hábiles desde hoy (inclusive) hasta el cierre (inclusive), sin fines de semana ni feriados. */
+export function diasHabilesHasta(fin: string | null | undefined): number | null {
+  if (!fin) return null;
+  const end = new Date(fin + "T12:00");
+  const d = new Date();
+  d.setHours(12, 0, 0, 0);
+  let n = 0;
+  while (d <= end && n < 400) {
+    const dow = d.getDay();
+    if (dow !== 0 && dow !== 6 && !HOLIDAYS[isoDate(d)]) n++;
+    d.setDate(d.getDate() + 1);
+  }
+  return n;
+}
+
 export type Indicador = {
   clave: string;
   nombre: string;
   objetivo: number;
   vamos: number | null;
-  falta: string;
+  /** Avance sobre la meta (vamos ÷ objetivo), 0–1+. */
+  avance: number | null;
+  /** Lo que falta para la meta: cuentas o pesos. null = sin datos. */
+  falta: number | null;
+  unidad: "cuentas" | "$";
   estado: Estado;
 };
 
@@ -83,24 +103,25 @@ export type Indicador = {
 export function indicadores(t: Fila | null, c: Config | null): Indicador[] {
   if (!c) return [];
   const padron = t?.padron ?? 0;
-  const cuentas = (obj: number, actual: number) => {
-    const f = Math.ceil(padron * obj - actual);
-    return padron ? (f > 0 ? `${num(f)} cuentas` : "Cumplido") : "—";
+  const cuentas = (clave: string, nombre: string, obj: number, actual: number): Indicador => {
+    const vamos = ratio(actual, padron);
+    return {
+      clave, nombre, objetivo: obj, vamos, unidad: "cuentas",
+      avance: ratio(vamos, obj),
+      falta: padron ? Math.max(0, Math.ceil(padron * obj - actual)) : null,
+      estado: estado(vamos, obj),
+    };
   };
-  const contacto = ratio(t?.positivos, padron);
-  const pp = ratio(t?.planes, padron);
-  const pagos = ratio(t?.pagos, padron);
   const cob = c.pct_cobranza;
-  let faltaCob = "—";
-  if (c.cobrado != null && cob) {
-    const f = (c.cobrado * c.obj_cobranza) / cob - c.cobrado;
-    faltaCob = f > 0 ? pesos(f) : "Cumplido";
-  }
+  const faltaCob = c.cobrado != null && cob ? Math.max(0, (c.cobrado * c.obj_cobranza) / cob - c.cobrado) : null;
   return [
-    { clave: "contacto", nombre: "Contacto positivo", objetivo: c.obj_contacto, vamos: contacto, falta: cuentas(c.obj_contacto, t?.positivos ?? 0), estado: estado(contacto, c.obj_contacto) },
-    { clave: "pp", nombre: "Cuentas con PP activo", objetivo: c.obj_pp, vamos: pp, falta: cuentas(c.obj_pp, t?.planes ?? 0), estado: estado(pp, c.obj_pp) },
-    { clave: "pagos", nombre: "Cuentas con pagos", objetivo: c.obj_pagos, vamos: pagos, falta: cuentas(c.obj_pagos, t?.pagos ?? 0), estado: estado(pagos, c.obj_pagos) },
-    { clave: "cobranza", nombre: "Cobranza sobre el total del padrón", objetivo: c.obj_cobranza, vamos: cob, falta: faltaCob, estado: estado(cob, c.obj_cobranza) },
+    cuentas("contacto", "Contacto positivo", c.obj_contacto, t?.positivos ?? 0),
+    cuentas("pp", "Cuentas con PP activo", c.obj_pp, t?.planes ?? 0),
+    cuentas("pagos", "Cuentas con pagos", c.obj_pagos, t?.pagos ?? 0),
+    {
+      clave: "cobranza", nombre: "Cobranza sobre el padrón", objetivo: c.obj_cobranza, vamos: cob, unidad: "$",
+      avance: ratio(cob, c.obj_cobranza), falta: faltaCob, estado: estado(cob, c.obj_cobranza),
+    },
   ];
 }
 

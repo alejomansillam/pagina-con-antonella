@@ -1022,6 +1022,7 @@ export type Database = {
       tablero_config: {
         Row: {
           cobrado: number | null
+          fin_periodo: string | null
           id: number
           obj_contacto: number
           obj_cobranza: number
@@ -1036,6 +1037,7 @@ export type Database = {
         }
         Insert: {
           cobrado?: number | null
+          fin_periodo?: string | null
           id?: number
           obj_contacto?: number
           obj_cobranza?: number
@@ -1050,6 +1052,7 @@ export type Database = {
         }
         Update: {
           cobrado?: number | null
+          fin_periodo?: string | null
           id?: number
           obj_contacto?: number
           obj_cobranza?: number

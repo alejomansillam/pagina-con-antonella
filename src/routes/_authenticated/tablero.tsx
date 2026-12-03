@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { FileSpreadsheet, Loader2, Save, Upload, Users } from "lucide-react";
+import { FileSpreadsheet, Loader2, Save, Upload } from "lucide-react";
 
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ComoVamos } from "@/components/como-vamos";
 import { canEdit, myRolesQuery } from "@/lib/roles";
-import { importarTablero, num, pct, ratio, tableroQuery, type Config, type Fila } from "@/lib/tablero";
+import { importarTablero, tableroQuery, type Config } from "@/lib/tablero";
 
 export const Route = createFileRoute("/_authenticated/tablero")({
   head: () => ({
@@ -40,14 +40,6 @@ function Tablero() {
 
       <ComoVamos />
 
-      {data && (
-        <Detalle titulo="Por equipo" filas={[...data.equipos, ...(data.total ? [data.total] : [])]} />
-      )}
-
-      {editor && data && data.gestores.length > 0 && (
-        <Detalle titulo="Por gestor" filas={data.gestores} gestor nota="Visible solo para admin y senior." />
-      )}
-
       {editor && (
         <div className="grid gap-6 lg:grid-cols-2">
           <Carga />
@@ -55,53 +47,6 @@ function Tablero() {
         </div>
       )}
     </div>
-  );
-}
-
-function Detalle({ titulo, filas, gestor, nota }: { titulo: string; filas: Fila[]; gestor?: boolean; nota?: string }) {
-  return (
-    <section className="surface p-6">
-      <h2 className="flex items-center gap-2 font-display text-xl">
-        <Users className="size-5 text-gold" aria-hidden /> {titulo}
-      </h2>
-      {nota && <p className="mt-1 text-xs text-muted-foreground">{nota}</p>}
-      <div className="mt-4 overflow-x-auto">
-        <table className="w-full min-w-[46rem] text-sm">
-          <thead>
-            <tr className="border-b border-border text-left text-xs uppercase tracking-wide text-muted-foreground">
-              <th className="py-2 pr-3 font-medium">{gestor ? "Gestor" : "Equipo"}</th>
-              {gestor && <th className="py-2 pr-3 font-medium">Equipo</th>}
-              <th className="py-2 pr-3 text-right font-medium">Padrón</th>
-              <th className="py-2 pr-3 text-right font-medium">Avance</th>
-              <th className="py-2 pr-3 text-right font-medium">Faltan gestionar</th>
-              <th className="py-2 pr-3 text-right font-medium">Positivo s/ gestionado</th>
-              <th className="py-2 pr-3 text-right font-medium">Positivo s/ padrón</th>
-              <th className="py-2 pr-3 text-right font-medium">PP activo</th>
-              <th className="py-2 text-right font-medium">Con pagos</th>
-            </tr>
-          </thead>
-          <tbody>
-            {filas.map((f) => (
-              <tr key={`${f.nivel}-${f.nombre}`} className={f.nivel === "total" ? "font-semibold" : "border-b border-border/60"}>
-                <td className="py-2 pr-3">{f.nombre ?? "—"}</td>
-                {gestor && <td className="py-2 pr-3 text-muted-foreground">{f.equipo ?? "—"}</td>}
-                <td className="py-2 pr-3 text-right tabular-nums">{num(f.padron)}</td>
-                <td className="py-2 pr-3 text-right tabular-nums">{pct(ratio(f.gestionadas, f.padron))}</td>
-                <td className="py-2 pr-3 text-right tabular-nums">{num(f.padron - f.gestionadas)}</td>
-                <td className="py-2 pr-3 text-right tabular-nums">{pct(ratio(f.positivos, f.gestionadas))}</td>
-                <td className="py-2 pr-3 text-right tabular-nums">{pct(ratio(f.positivos, f.padron))}</td>
-                <td className="py-2 pr-3 text-right tabular-nums">
-                  {num(f.planes)} <span className="text-muted-foreground">· {pct(ratio(f.planes, f.padron))}</span>
-                </td>
-                <td className="py-2 text-right tabular-nums">
-                  {num(f.pagos)} <span className="text-muted-foreground">· {pct(ratio(f.pagos, f.padron), 2)}</span>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </section>
   );
 }
 
@@ -154,13 +99,14 @@ const CAMPOS_PCT = [
   ["obj_cobranza", "Cobranza s/ padrón"],
 ] as const;
 
-type Clave = "periodo" | "obj_ranking" | "ranking" | "cobrado" | "pct_cobranza" | (typeof CAMPOS_PCT)[number][0];
+type Clave = "periodo" | "fin_periodo" | "obj_ranking" | "ranking" | "cobrado" | "pct_cobranza" | (typeof CAMPOS_PCT)[number][0];
 type Form = Record<Clave, string>;
 
 function Objetivos({ config }: { config: Config }) {
   const qc = useQueryClient();
   const toForm = (c: Config) => ({
     periodo: c.periodo,
+    fin_periodo: c.fin_periodo ?? "",
     obj_ranking: c.obj_ranking,
     ranking: c.ranking ?? "",
     cobrado: c.cobrado?.toString() ?? "",
@@ -182,6 +128,7 @@ function Objetivos({ config }: { config: Config }) {
       .from("tablero_config")
       .update({
         periodo: f.periodo || "N1",
+        fin_periodo: f.fin_periodo || null,
         obj_ranking: f.obj_ranking,
         ranking: f.ranking || null,
         cobrado: n(f.cobrado),
@@ -202,7 +149,7 @@ function Objetivos({ config }: { config: Config }) {
   const campo = (k: Clave, label: string, sufijo?: string) => (
     <div className="space-y-1">
       <Label htmlFor={k} className="text-xs">{label}{sufijo && ` (${sufijo})`}</Label>
-      <Input id={k} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} inputMode="decimal" />
+      <Input id={k} type={k === "fin_periodo" ? "date" : "text"} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} inputMode={k === "fin_periodo" ? undefined : "decimal"} />
     </div>
   );
 
@@ -211,6 +158,7 @@ function Objetivos({ config }: { config: Config }) {
       <h2 className="font-display text-xl">Objetivos y datos manuales</h2>
       <div className="grid gap-3 sm:grid-cols-2">
         {campo("periodo", "Período")}
+        {campo("fin_periodo", "Cierre del período")}
         {CAMPOS_PCT.map(([k, l]) => campo(k, l, "%"))}
         {campo("obj_ranking", "Objetivo de ranking")}
         {campo("ranking", "Ranking actual")}

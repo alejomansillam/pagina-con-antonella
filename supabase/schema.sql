@@ -1306,3 +1306,26 @@ END $$;
 GRANT EXECUTE ON FUNCTION public.tablero_resumen() TO authenticated;
 
 SELECT 'tablero listo' AS estado, (SELECT count(*) FROM public.tablero_config) AS config;
+
+-- Tablero v2: cierre del período y vista solo por equipos (sin detalle individual)
+ALTER TABLE public.tablero_config ADD COLUMN IF NOT EXISTS fin_periodo date;
+DROP FUNCTION IF EXISTS public.tablero_resumen();
+CREATE FUNCTION public.tablero_resumen()
+RETURNS TABLE (nivel text, nombre text, equipo text, padron integer, gestionadas integer, positivos integer,
+               planes integer, pagos integer, cancelan integer, deuda numeric)
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+  IF NOT public.is_firm_member() THEN RETURN; END IF;
+  RETURN QUERY
+  SELECT 'total'::text, 'Total'::text, NULL::text, count(*)::int, count(*) FILTER (WHERE c.gestionada)::int,
+         count(*) FILTER (WHERE c.positivo)::int, count(*) FILTER (WHERE c.plan)::int,
+         count(*) FILTER (WHERE c.con_pago)::int, count(*) FILTER (WHERE c.cancela)::int, coalesce(sum(c.deuda),0)
+  FROM public.tablero_cuentas c HAVING count(*) > 0
+  UNION ALL
+  SELECT 'equipo', c.equipo, c.equipo, count(*)::int, count(*) FILTER (WHERE c.gestionada)::int,
+         count(*) FILTER (WHERE c.positivo)::int, count(*) FILTER (WHERE c.plan)::int,
+         count(*) FILTER (WHERE c.con_pago)::int, count(*) FILTER (WHERE c.cancela)::int, coalesce(sum(c.deuda),0)
+  FROM public.tablero_cuentas c GROUP BY c.equipo;
+END $$;
+GRANT EXECUTE ON FUNCTION public.tablero_resumen() TO authenticated;
+SELECT 'tablero v2 listo' AS estado;
