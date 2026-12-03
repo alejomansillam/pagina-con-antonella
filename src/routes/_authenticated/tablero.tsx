@@ -166,7 +166,7 @@ function Objetivos({ config }: { config: Config }) {
         {campo("pct_cobranza", "Cobranza s/ padrón actual", "%")}
       </div>
       <p className="text-xs text-muted-foreground">
-        La cobranza y el ranking se cargan a mano hasta sumar el archivo de cobranzas.
+        La cobranza y el ranking se cargan a mano: actualizalos cuando tengas el dato del día.
       </p>
       <Button onClick={guardar} disabled={busy}>
         {busy ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Save className="size-4" aria-hidden />}
