@@ -237,6 +237,7 @@ function BaseCancelados({ base }: { base: Awaited<ReturnType<typeof importQuery.
         const { error } = await supabase.rpc("import_cancelaciones", {
           _rows: cancelados.slice(i, i + CHUNK),
           _reset: i === 0,
+          _final: i + CHUNK >= cancelados.length,
           _file_name: file.name,
           _total: rows.length,
         });

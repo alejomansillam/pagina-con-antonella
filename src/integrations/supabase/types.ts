@@ -1511,11 +1511,11 @@ export type Database = {
         }[]
       }
       import_cancelaciones: {
-        Args: { _file_name: string; _reset: boolean; _rows: Json; _total: number }
+        Args: { _file_name: string; _final: boolean; _reset: boolean; _rows: Json; _total: number }
         Returns: number
       }
       import_tablero: {
-        Args: { _file_name: string; _padron: string | null; _reset: boolean; _rows: Json; _total: number }
+        Args: { _file_name: string; _final: boolean; _padron: string | null; _reset: boolean; _rows: Json; _total: number }
         Returns: number
       }
       tablero_resumen: {

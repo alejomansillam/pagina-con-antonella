@@ -195,6 +195,7 @@ export async function importarTablero(file: File, onProgress: (msg: string) => v
     const { error } = await supabase.rpc("import_tablero", {
       _rows: cuentas.slice(i, i + CHUNK),
       _reset: i === 0,
+      _final: i + CHUNK >= cuentas.length,
       _file_name: `${file.name} · ${hoja}`,
       _total: total,
       _padron: padron,

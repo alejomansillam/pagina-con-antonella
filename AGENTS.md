@@ -1,7 +1,8 @@
 # Portal del Estudio · notas para agentes
 
 - Stack: TanStack Start + React + Tailwind, Supabase (base, login, archivos), deploy en Vercel desde `main`.
-- Estructura de la base: `supabase/schema.sql` (sin datos). Cualquier cambio de base se agrega ahí.
+- Estructura de la base: `supabase/schema.sql` (sin datos). Documentos y Tablero viven en `supabase/portal-documentos-tablero.sql`.
+- Cambios de base: Alejo los pega a mano en el SQL Editor de Supabase. Entregar siempre un SQL consolidado, idempotente y ordenado por secciones; nunca suponer que se aplicó solo.
 
 - Permisos: roles en tabla user_roles (admin/senior) con has_role/can_edit en RLS; nunca en profiles — evita escalada de privilegios.
 - Internal human chat uses membership-scoped RLS and atomic database RPCs for conversation creation and membership changes; this prevents access to other conversations and duplicate direct chats. Only group creators add members.
