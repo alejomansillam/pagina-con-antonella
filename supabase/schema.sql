@@ -1213,3 +1213,96 @@ CREATE TABLE IF NOT EXISTS public.document_assets (
 ALTER TABLE public.document_assets ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS "document_assets_read" ON public.document_assets;
 CREATE POLICY "document_assets_read" ON public.document_assets FOR SELECT TO authenticated USING (public.is_firm_member());
+
+-- ============================================================
+-- Tablero diario de objetivos (Cómo vamos)
+-- ============================================================
+CREATE TABLE IF NOT EXISTS public.tablero_cuentas (
+  nro_doc text PRIMARY KEY,
+  responsable text,
+  equipo text,
+  gestionada boolean NOT NULL DEFAULT false,
+  positivo boolean NOT NULL DEFAULT false,
+  plan boolean NOT NULL DEFAULT false,
+  con_pago boolean NOT NULL DEFAULT false,
+  cancela boolean NOT NULL DEFAULT false,
+  deuda numeric NOT NULL DEFAULT 0
+);
+ALTER TABLE public.tablero_cuentas ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tablero_cuentas_read ON public.tablero_cuentas;
+CREATE POLICY tablero_cuentas_read ON public.tablero_cuentas FOR SELECT TO authenticated USING (public.can_edit(auth.uid()));
+
+CREATE TABLE IF NOT EXISTS public.tablero_config (
+  id integer PRIMARY KEY DEFAULT 1 CHECK (id = 1),
+  periodo text NOT NULL DEFAULT 'N1',
+  padron date,
+  obj_contacto numeric NOT NULL DEFAULT 0.46,
+  obj_pp numeric NOT NULL DEFAULT 0.18,
+  obj_pagos numeric NOT NULL DEFAULT 0.156,
+  obj_cobranza numeric NOT NULL DEFAULT 0.033,
+  obj_ranking text NOT NULL DEFAULT '4tos',
+  cobrado numeric,
+  pct_cobranza numeric,
+  ranking text,
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+INSERT INTO public.tablero_config (id) VALUES (1) ON CONFLICT (id) DO NOTHING;
+ALTER TABLE public.tablero_config ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tablero_config_read ON public.tablero_config;
+CREATE POLICY tablero_config_read ON public.tablero_config FOR SELECT TO authenticated USING (public.is_firm_member());
+DROP POLICY IF EXISTS tablero_config_update ON public.tablero_config;
+CREATE POLICY tablero_config_update ON public.tablero_config FOR UPDATE TO authenticated
+  USING (public.can_edit(auth.uid())) WITH CHECK (public.can_edit(auth.uid()));
+
+-- Carga diaria: reemplaza la foto completa (admin/senior)
+CREATE OR REPLACE FUNCTION public.import_tablero(_rows jsonb, _reset boolean, _file_name text, _total integer, _padron date)
+RETURNS integer LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE n integer;
+BEGIN
+  IF NOT public.can_edit(auth.uid()) THEN RAISE EXCEPTION 'Solo admin o senior pueden actualizar el tablero'; END IF;
+  IF _reset THEN DELETE FROM public.tablero_cuentas WHERE true; END IF;
+  INSERT INTO public.tablero_cuentas (nro_doc, responsable, equipo, gestionada, positivo, plan, con_pago, cancela, deuda)
+  SELECT r->>'nro_doc', r->>'responsable', r->>'equipo',
+         coalesce((r->>'gestionada')::boolean,false), coalesce((r->>'positivo')::boolean,false),
+         coalesce((r->>'plan')::boolean,false), coalesce((r->>'con_pago')::boolean,false),
+         coalesce((r->>'cancela')::boolean,false), coalesce((r->>'deuda')::numeric,0)
+  FROM jsonb_array_elements(_rows) r
+  ON CONFLICT (nro_doc) DO UPDATE SET responsable = EXCLUDED.responsable, equipo = EXCLUDED.equipo,
+    gestionada = EXCLUDED.gestionada, positivo = EXCLUDED.positivo, plan = EXCLUDED.plan,
+    con_pago = EXCLUDED.con_pago, cancela = EXCLUDED.cancela, deuda = EXCLUDED.deuda;
+  SELECT count(*) INTO n FROM public.tablero_cuentas;
+  INSERT INTO public.data_imports (kind, file_name, row_count, total_rows, uploaded_by, uploaded_at)
+  VALUES ('tablero', _file_name, n, _total, auth.uid(), now())
+  ON CONFLICT (kind) DO UPDATE SET file_name = EXCLUDED.file_name, row_count = EXCLUDED.row_count,
+    total_rows = EXCLUDED.total_rows, uploaded_by = EXCLUDED.uploaded_by, uploaded_at = EXCLUDED.uploaded_at;
+  UPDATE public.tablero_config SET padron = coalesce(_padron, padron), updated_at = now() WHERE id = 1;
+  RETURN n;
+END $$;
+GRANT EXECUTE ON FUNCTION public.import_tablero(jsonb, boolean, text, integer, date) TO authenticated;
+
+-- Resumen: total y equipos para todos; gestores solo admin/senior
+CREATE OR REPLACE FUNCTION public.tablero_resumen()
+RETURNS TABLE (nivel text, nombre text, equipo text, padron integer, gestionadas integer, positivos integer,
+               planes integer, pagos integer, cancelan integer, deuda numeric)
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+  IF NOT public.is_firm_member() THEN RETURN; END IF;
+  RETURN QUERY
+  SELECT 'total'::text, 'Total'::text, NULL::text, count(*)::int, count(*) FILTER (WHERE c.gestionada)::int,
+         count(*) FILTER (WHERE c.positivo)::int, count(*) FILTER (WHERE c.plan)::int,
+         count(*) FILTER (WHERE c.con_pago)::int, count(*) FILTER (WHERE c.cancela)::int, coalesce(sum(c.deuda),0)
+  FROM public.tablero_cuentas c HAVING count(*) > 0
+  UNION ALL
+  SELECT 'equipo', c.equipo, c.equipo, count(*)::int, count(*) FILTER (WHERE c.gestionada)::int,
+         count(*) FILTER (WHERE c.positivo)::int, count(*) FILTER (WHERE c.plan)::int,
+         count(*) FILTER (WHERE c.con_pago)::int, count(*) FILTER (WHERE c.cancela)::int, coalesce(sum(c.deuda),0)
+  FROM public.tablero_cuentas c GROUP BY c.equipo
+  UNION ALL
+  SELECT 'gestor', c.responsable, max(c.equipo), count(*)::int, count(*) FILTER (WHERE c.gestionada)::int,
+         count(*) FILTER (WHERE c.positivo)::int, count(*) FILTER (WHERE c.plan)::int,
+         count(*) FILTER (WHERE c.con_pago)::int, count(*) FILTER (WHERE c.cancela)::int, coalesce(sum(c.deuda),0)
+  FROM public.tablero_cuentas c WHERE public.can_edit(auth.uid()) GROUP BY c.responsable;
+END $$;
+GRANT EXECUTE ON FUNCTION public.tablero_resumen() TO authenticated;
+
+SELECT 'tablero listo' AS estado, (SELECT count(*) FROM public.tablero_config) AS config;

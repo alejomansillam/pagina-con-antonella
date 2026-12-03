@@ -1019,6 +1019,87 @@ export type Database = {
         }
         Relationships: []
       }
+      tablero_config: {
+        Row: {
+          cobrado: number | null
+          id: number
+          obj_contacto: number
+          obj_cobranza: number
+          obj_pagos: number
+          obj_pp: number
+          obj_ranking: string
+          padron: string | null
+          pct_cobranza: number | null
+          periodo: string
+          ranking: string | null
+          updated_at: string
+        }
+        Insert: {
+          cobrado?: number | null
+          id?: number
+          obj_contacto?: number
+          obj_cobranza?: number
+          obj_pagos?: number
+          obj_pp?: number
+          obj_ranking?: string
+          padron?: string | null
+          pct_cobranza?: number | null
+          periodo?: string
+          ranking?: string | null
+          updated_at?: string
+        }
+        Update: {
+          cobrado?: number | null
+          id?: number
+          obj_contacto?: number
+          obj_cobranza?: number
+          obj_pagos?: number
+          obj_pp?: number
+          obj_ranking?: string
+          padron?: string | null
+          pct_cobranza?: number | null
+          periodo?: string
+          ranking?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      tablero_cuentas: {
+        Row: {
+          cancela: boolean
+          con_pago: boolean
+          deuda: number
+          equipo: string | null
+          gestionada: boolean
+          nro_doc: string
+          plan: boolean
+          positivo: boolean
+          responsable: string | null
+        }
+        Insert: {
+          cancela?: boolean
+          con_pago?: boolean
+          deuda?: number
+          equipo?: string | null
+          gestionada?: boolean
+          nro_doc: string
+          plan?: boolean
+          positivo?: boolean
+          responsable?: string | null
+        }
+        Update: {
+          cancela?: boolean
+          con_pago?: boolean
+          deuda?: number
+          equipo?: string | null
+          gestionada?: boolean
+          nro_doc?: string
+          plan?: boolean
+          positivo?: boolean
+          responsable?: string | null
+        }
+        Relationships: []
+      }
       data_imports: {
         Row: {
           file_name: string | null
@@ -1429,6 +1510,25 @@ export type Database = {
       import_cancelaciones: {
         Args: { _file_name: string; _reset: boolean; _rows: Json; _total: number }
         Returns: number
+      }
+      import_tablero: {
+        Args: { _file_name: string; _padron: string | null; _reset: boolean; _rows: Json; _total: number }
+        Returns: number
+      }
+      tablero_resumen: {
+        Args: never
+        Returns: {
+          cancelan: number
+          deuda: number
+          equipo: string | null
+          gestionadas: number
+          nivel: string
+          nombre: string | null
+          padron: number
+          pagos: number
+          planes: number
+          positivos: number
+        }[]
       }
       is_firm_member: { Args: never; Returns: boolean }
       my_gm_username: { Args: never; Returns: string }

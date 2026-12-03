@@ -32,6 +32,7 @@ import { Route as AuthenticatedPlantillasRouteImport } from './routes/_authentic
 import { Route as AuthenticatedResumenRouteImport } from './routes/_authenticated/resumen'
 import { Route as AuthenticatedSavedRouteImport } from './routes/_authenticated/saved'
 import { Route as AuthenticatedSugerenciasRouteImport } from './routes/_authenticated/sugerencias'
+import { Route as AuthenticatedTableroRouteImport } from './routes/_authenticated/tablero'
 import { Route as AuthenticatedArticleSlugRouteImport } from './routes/_authenticated/article.$slug'
 import { Route as AuthenticatedAsistenteThreadIdRouteImport } from './routes/_authenticated/asistente.$threadId'
 import { Route as AuthenticatedCategorySlugRouteImport } from './routes/_authenticated/category.$slug'
@@ -157,6 +158,11 @@ const AuthenticatedSugerenciasRoute =
     path: '/sugerencias',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedTableroRoute = AuthenticatedTableroRouteImport.update({
+  id: '/tablero',
+  path: '/tablero',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedArticleSlugRoute =
   AuthenticatedArticleSlugRouteImport.update({
     id: '/article/$slug',
@@ -209,6 +215,7 @@ export interface FileRoutesByFullPath {
   '/resumen': typeof AuthenticatedResumenRoute
   '/saved': typeof AuthenticatedSavedRoute
   '/sugerencias': typeof AuthenticatedSugerenciasRoute
+  '/tablero': typeof AuthenticatedTableroRoute
   '/article/$slug': typeof AuthenticatedArticleSlugRoute
   '/asistente/$threadId': typeof AuthenticatedAsistenteThreadIdRoute
   '/category/$slug': typeof AuthenticatedCategorySlugRoute
@@ -238,6 +245,7 @@ export interface FileRoutesByTo {
   '/resumen': typeof AuthenticatedResumenRoute
   '/saved': typeof AuthenticatedSavedRoute
   '/sugerencias': typeof AuthenticatedSugerenciasRoute
+  '/tablero': typeof AuthenticatedTableroRoute
   '/article/$slug': typeof AuthenticatedArticleSlugRoute
   '/asistente/$threadId': typeof AuthenticatedAsistenteThreadIdRoute
   '/category/$slug': typeof AuthenticatedCategorySlugRoute
@@ -269,6 +277,7 @@ export interface FileRoutesById {
   '/_authenticated/resumen': typeof AuthenticatedResumenRoute
   '/_authenticated/saved': typeof AuthenticatedSavedRoute
   '/_authenticated/sugerencias': typeof AuthenticatedSugerenciasRoute
+  '/_authenticated/tablero': typeof AuthenticatedTableroRoute
   '/_authenticated/article/$slug': typeof AuthenticatedArticleSlugRoute
   '/_authenticated/asistente/$threadId': typeof AuthenticatedAsistenteThreadIdRoute
   '/_authenticated/category/$slug': typeof AuthenticatedCategorySlugRoute
@@ -300,6 +309,7 @@ export interface FileRouteTypes {
     | '/resumen'
     | '/saved'
     | '/sugerencias'
+    | '/tablero'
     | '/article/$slug'
     | '/asistente/$threadId'
     | '/category/$slug'
@@ -329,6 +339,7 @@ export interface FileRouteTypes {
     | '/resumen'
     | '/saved'
     | '/sugerencias'
+    | '/tablero'
     | '/article/$slug'
     | '/asistente/$threadId'
     | '/category/$slug'
@@ -359,6 +370,7 @@ export interface FileRouteTypes {
     | '/_authenticated/resumen'
     | '/_authenticated/saved'
     | '/_authenticated/sugerencias'
+    | '/_authenticated/tablero'
     | '/_authenticated/article/$slug'
     | '/_authenticated/asistente/$threadId'
     | '/_authenticated/category/$slug'
@@ -535,6 +547,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSugerenciasRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/tablero': {
+      id: '/_authenticated/tablero'
+      path: '/tablero'
+      fullPath: '/tablero'
+      preLoaderRoute: typeof AuthenticatedTableroRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/article/$slug': {
       id: '/_authenticated/article/$slug'
       path: '/article/$slug'
@@ -594,6 +613,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedResumenRoute: typeof AuthenticatedResumenRoute
   AuthenticatedSavedRoute: typeof AuthenticatedSavedRoute
   AuthenticatedSugerenciasRoute: typeof AuthenticatedSugerenciasRoute
+  AuthenticatedTableroRoute: typeof AuthenticatedTableroRoute
   AuthenticatedArticleSlugRoute: typeof AuthenticatedArticleSlugRoute
   AuthenticatedAsistenteThreadIdRoute: typeof AuthenticatedAsistenteThreadIdRoute
   AuthenticatedCategorySlugRoute: typeof AuthenticatedCategorySlugRoute
@@ -622,6 +642,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedResumenRoute: AuthenticatedResumenRoute,
   AuthenticatedSavedRoute: AuthenticatedSavedRoute,
   AuthenticatedSugerenciasRoute: AuthenticatedSugerenciasRoute,
+  AuthenticatedTableroRoute: AuthenticatedTableroRoute,
   AuthenticatedArticleSlugRoute: AuthenticatedArticleSlugRoute,
   AuthenticatedAsistenteThreadIdRoute: AuthenticatedAsistenteThreadIdRoute,
   AuthenticatedCategorySlugRoute: AuthenticatedCategorySlugRoute,

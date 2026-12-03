@@ -22,6 +22,7 @@ import {
   HeartHandshake,
   Search,
   Globe,
+  Target,
 } from "lucide-react";
 
 import { supabase } from "@/integrations/supabase/client";
@@ -63,6 +64,7 @@ const GROUPS = [
   {
     label: "Herramientas",
     items: [
+      { to: "/tablero", label: "Tablero diario", icon: Target, hint: "Cómo vamos: objetivos del equipo" },
       { to: "/padrones", label: "Padrones", icon: Layers, hint: "Buscar por DNI y cargar Excel" },
       { to: "/planes", label: "Planes de pago", icon: CalendarClock, hint: "Seguimiento, alertas y vencimientos" },
       { to: "/plantillas", label: "Plantillas", icon: MessageSquareText, hint: "Diarias y campañas de Chattigo" },

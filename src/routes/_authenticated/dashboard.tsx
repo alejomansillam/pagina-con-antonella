@@ -32,6 +32,7 @@ import { PADRONES } from "@/components/brand";
 import { collectBirthdays, fichaQuery, staffDirectoryQuery, upcomingBirthdays } from "@/lib/staff";
 import { OnboardingPath } from "@/components/onboarding-path";
 import { TeamGoals } from "@/components/team-goals";
+import { ComoVamos } from "@/components/como-vamos";
 import { BankAccounts } from "@/components/bank-accounts";
 import { OfficialLines } from "@/components/official-lines";
 import { KudosWall } from "@/components/kudos-wall";
@@ -167,6 +168,8 @@ function Dashboard() {
           ))}
         </div>
       </section>
+
+      <ComoVamos compact />
 
       <div className="grid gap-6 lg:grid-cols-[13fr_7fr]">
         <AnnouncementsBoard />
