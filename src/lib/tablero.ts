@@ -179,7 +179,9 @@ export async function leerExportacion(file: File) {
         deuda: Number(r["Deuda"]) || 0,
       });
     }
-    return { hoja, cuentas, total: filas.length, padron };
+    // Un DNI repetido rompe la carga en la base: queda la última fila de cada uno.
+    const unicas = [...new Map(cuentas.map((c) => [c.nro_doc, c])).values()];
+    return { hoja, cuentas: unicas, total: filas.length, padron };
   }
   throw new Error("No encontré la hoja de exportación (con columnas Nro_doc y Responsable).");
 }

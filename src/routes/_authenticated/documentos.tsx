@@ -215,10 +215,20 @@ function BaseCancelados({ base }: { base: Awaited<ReturnType<typeof importQuery.
   const cargar = async (file: File) => {
     try {
       setProgress("Leyendo el Excel…");
-      const wb = XLSX.read(await file.arrayBuffer(), { cellDates: true });
+      const wb = XLSX.read(await file.arrayBuffer(), { cellDates: true, dense: true });
       const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(wb.Sheets[wb.SheetNames[0]!]!, { defval: "" });
       if (rows.length && !("Cancela deuda" in rows[0]!)) throw new Error("No encontré la columna \"Cancela deuda\". ¿Es Consulta_Cancela_Deuda.xlsx?");
-      const cancelados = rows.map(filaCancelado).filter((r) => r !== null);
+      // Un DNI puede venir repetido (varios padrones): queda el de pago más reciente.
+      const porDni = new Map<string, { fila: NonNullable<ReturnType<typeof filaCancelado>>; t: number }>();
+      for (const r of rows) {
+        const fila = filaCancelado(r);
+        if (!fila) continue;
+        const up = r["Ultimo pago"] || r["Fecha_ult_pago"];
+        const t = up instanceof Date ? up.getTime() : 0;
+        const prev = porDni.get(fila.dni);
+        if (!prev || t >= prev.t) porDni.set(fila.dni, { fila, t });
+      }
+      const cancelados = [...porDni.values()].map((x) => x.fila);
       if (!cancelados.length) throw new Error("El archivo no tiene registros con Cancela deuda = 1.");
       for (let i = 0; i < cancelados.length; i += CHUNK) {
         setProgress(`Guardando ${Math.min(i + CHUNK, cancelados.length).toLocaleString("es-AR")} de ${cancelados.length.toLocaleString("es-AR")}…`);
