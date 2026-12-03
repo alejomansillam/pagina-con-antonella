@@ -1154,3 +1154,52 @@ CREATE POLICY articles_update_editors ON public.articles FOR UPDATE TO authentic
 
 -- ===== Buckets de Storage =====
 INSERT INTO storage.buckets (id,name,public) VALUES ('chat-files','chat-files',false),('gallery','gallery',false),('official-files','official-files',false) ON CONFLICT (id) DO NOTHING;
+
+-- ===== Documentos: base de cancelados para Libre de deuda (dic 2026) =====
+CREATE TABLE IF NOT EXISTS public.cancelaciones (
+  dni text PRIMARY KEY,
+  tipo_doc text,
+  apellido text,
+  nombre text,
+  padron text,
+  fecha_pago text
+);
+ALTER TABLE public.cancelaciones ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "cancelaciones_read" ON public.cancelaciones;
+CREATE POLICY "cancelaciones_read" ON public.cancelaciones FOR SELECT TO authenticated USING (public.is_firm_member());
+
+-- Última carga de cada Excel (reutilizable para otras importaciones)
+CREATE TABLE IF NOT EXISTS public.data_imports (
+  kind text PRIMARY KEY,
+  file_name text,
+  row_count integer,
+  total_rows integer,
+  uploaded_by uuid REFERENCES auth.users(id) ON DELETE SET NULL,
+  uploaded_at timestamptz NOT NULL DEFAULT now()
+);
+ALTER TABLE public.data_imports ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "data_imports_read" ON public.data_imports;
+CREATE POLICY "data_imports_read" ON public.data_imports FOR SELECT TO authenticated USING (public.is_firm_member());
+
+-- Importa por tandas: la primera con _reset = true reemplaza la base.
+CREATE OR REPLACE FUNCTION public.import_cancelaciones(_rows jsonb, _reset boolean, _file_name text, _total integer)
+RETURNS integer LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE n integer;
+BEGIN
+  IF NOT public.is_firm_member() THEN RAISE EXCEPTION 'No autorizado'; END IF;
+  IF _reset THEN DELETE FROM public.cancelaciones WHERE true; END IF;
+  INSERT INTO public.cancelaciones (dni, tipo_doc, apellido, nombre, padron, fecha_pago)
+  SELECT r->>'dni', r->>'tipo', r->>'apellido', r->>'nombre', r->>'padron', r->>'fecha'
+  FROM jsonb_array_elements(_rows) r
+  WHERE coalesce(r->>'dni', '') <> ''
+  ON CONFLICT (dni) DO UPDATE SET tipo_doc = EXCLUDED.tipo_doc, apellido = EXCLUDED.apellido,
+    nombre = EXCLUDED.nombre, padron = EXCLUDED.padron, fecha_pago = EXCLUDED.fecha_pago;
+  SELECT count(*) INTO n FROM public.cancelaciones;
+  INSERT INTO public.data_imports (kind, file_name, row_count, total_rows, uploaded_by, uploaded_at)
+  VALUES ('cancelaciones', _file_name, n, _total, auth.uid(), now())
+  ON CONFLICT (kind) DO UPDATE SET file_name = EXCLUDED.file_name, row_count = EXCLUDED.row_count,
+    total_rows = EXCLUDED.total_rows, uploaded_by = EXCLUDED.uploaded_by, uploaded_at = EXCLUDED.uploaded_at;
+  RETURN n;
+END $$;
+REVOKE ALL ON FUNCTION public.import_cancelaciones(jsonb, boolean, text, integer) FROM public, anon;
+GRANT EXECUTE ON FUNCTION public.import_cancelaciones(jsonb, boolean, text, integer) TO authenticated;
