@@ -992,6 +992,66 @@ export type Database = {
         }
         Relationships: []
       }
+      cancelaciones: {
+        Row: {
+          apellido: string | null
+          dni: string
+          fecha_pago: string | null
+          nombre: string | null
+          padron: string | null
+          tipo_doc: string | null
+        }
+        Insert: {
+          apellido?: string | null
+          dni: string
+          fecha_pago?: string | null
+          nombre?: string | null
+          padron?: string | null
+          tipo_doc?: string | null
+        }
+        Update: {
+          apellido?: string | null
+          dni?: string
+          fecha_pago?: string | null
+          nombre?: string | null
+          padron?: string | null
+          tipo_doc?: string | null
+        }
+        Relationships: []
+      }
+      data_imports: {
+        Row: {
+          file_name: string | null
+          kind: string
+          row_count: number | null
+          total_rows: number | null
+          uploaded_at: string
+          uploaded_by: string | null
+        }
+        Insert: {
+          file_name?: string | null
+          kind: string
+          row_count?: number | null
+          total_rows?: number | null
+          uploaded_at?: string
+          uploaded_by?: string | null
+        }
+        Update: {
+          file_name?: string | null
+          kind?: string
+          row_count?: number | null
+          total_rows?: number | null
+          uploaded_at?: string
+          uploaded_by?: string | null
+        }
+        Relationships: []
+      }
+      document_assets: {
+        Row: { data_url: string; key: string }
+        Insert: { data_url: string; key: string }
+        Update: { data_url?: string; key?: string }
+        Relationships: []
+      }
       piso_config: {
         Row: {
           coeficiente: number
@@ -1365,6 +1425,10 @@ export type Database = {
           chat_id: string
           unread: number
         }[]
+      }
+      import_cancelaciones: {
+        Args: { _file_name: string; _reset: boolean; _rows: Json; _total: number }
+        Returns: number
       }
       is_firm_member: { Args: never; Returns: boolean }
       my_gm_username: { Args: never; Returns: string }

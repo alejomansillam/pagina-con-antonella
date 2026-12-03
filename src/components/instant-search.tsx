@@ -67,8 +67,8 @@ export function InstantSearch({ className }: { className?: string }) {
     const sections = [
       { name: "Padrones N1 / N2 / N3", purpose: "Consulta por DNI", to: "/padrones" },
       { name: "Plantillas y Campañas Chattigo", purpose: "Mensajes para copiar", to: "/plantillas" },
-      { name: "Calculadora de deuda", purpose: "Capital, intereses y honorarios", to: "/calculadora" },
-      { name: "Libre de deuda", purpose: "Constancias", to: "/constancias" },
+      { name: "Discriminación de deuda", purpose: "Capital, intereses y honorarios", to: "/documentos" },
+      { name: "Libre de deuda y constancias", purpose: "Documentos oficiales", to: "/documentos" },
       { name: "Agenda del estudio", purpose: "Contactos e internos", to: "/directorio" },
       { name: "Equipos", purpose: "Rojo, Verde, Azul y 1142", to: "/equipos" },
       { name: "Planes de pago", purpose: "Vencimientos y cuotas", to: "/planes" },

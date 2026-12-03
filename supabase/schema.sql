@@ -1203,3 +1203,13 @@ BEGIN
 END $$;
 REVOKE ALL ON FUNCTION public.import_cancelaciones(jsonb, boolean, text, integer) FROM public, anon;
 GRANT EXECUTE ON FUNCTION public.import_cancelaciones(jsonb, boolean, text, integer) TO authenticated;
+
+-- Firmas y logos de los documentos oficiales (solo equipo logueado).
+-- El contenido se carga aparte: no se publica en el repositorio.
+CREATE TABLE IF NOT EXISTS public.document_assets (
+  key text PRIMARY KEY,
+  data_url text NOT NULL
+);
+ALTER TABLE public.document_assets ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "document_assets_read" ON public.document_assets;
+CREATE POLICY "document_assets_read" ON public.document_assets FOR SELECT TO authenticated USING (public.is_firm_member());

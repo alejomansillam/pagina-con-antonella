@@ -5,7 +5,7 @@ export type OnboardingStep = {
   title: string;
   focus: string;
   tasks: string[];
-  links: { label: string; to?: "/padrones" | "/plantillas" | "/calculadora" | "/perfil" | "/sugerencias" | "/browse" | "/institucional"; url?: string; articleSlug?: string }[];
+  links: { label: string; to?: "/padrones" | "/plantillas" | "/documentos" | "/perfil" | "/sugerencias" | "/browse" | "/institucional"; url?: string; articleSlug?: string }[];
 };
 
 export const ONBOARDING_STEPS: OnboardingStep[] = [
@@ -81,7 +81,7 @@ export const ONBOARDING_STEPS: OnboardingStep[] = [
       "Dejar tus dudas en el Buzón de sugerencias.",
     ],
     links: [
-      { label: "Calculadora", to: "/calculadora" },
+      { label: "Documentos", to: "/documentos" },
       { label: "Sugerencias", to: "/sugerencias" },
     ],
   },

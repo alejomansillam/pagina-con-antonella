@@ -33,17 +33,17 @@ const CATS: { key: CatKey; emoji: string; title: string; hint: string }[] = [
   { key: "faq", emoji: "❓", title: "Preguntas Frecuentes", hint: "Dudas habituales" },
 ];
 
-type Item = { id: string; cat: CatKey; title: string; text: string; to?: "/plantillas" | "/padrones" | "/constancias" | "/piso-deuda" | "/calculadora"; slug?: string };
+type Item = { id: string; cat: CatKey; title: string; text: string; to?: "/plantillas" | "/padrones" | "/documentos" | "/piso-deuda"; slug?: string };
 
 const STATIC: Item[] = [
   ...PADRONES.map((p) => ({ id: `pad-${p.code}`, cat: "criterios" as const, title: `${p.code} · ${p.label}`, text: p.detail, to: "/padrones" as const })),
   { id: "acuerdo", cat: "acuerdos", title: "Acuerdo Oficial de Pago", text: "Texto oficial con cuotas, vencimiento y medio de pago (Naranja X, CBU, titular Tarjeta Naranja S.A.). Se copia desde Plantillas.", to: "/plantillas" },
   { id: "medios", cat: "acuerdos", title: "Medios de pago permitidos", text: "Solo transferencia a la cuenta oficial. Puede pagar un tercero si la cuenta no tiene deuda registrada: enviar foto del comprobante y DNI del titular sin puntos. No se aceptan Rapipago, Pago Mis Cuentas, Pago Fácil con DNI ni tarjeta.", to: "/plantillas" },
   { id: "constancias", cat: "acuerdos", title: "Constancias de Deuda — Protocolo", text: "Cargar siempre como acuerdo en Abogados Naranja X y en GM → Económicos con monto y fecha límite. Tipificar Gestión Especial / Constancia de Deuda con fecha previa al vencimiento.", to: "/plantillas" },
-  { id: "libre", cat: "acuerdos", title: "Libre de Deuda", text: "Descargá el archivo oficial de constancia y libre de deuda.", to: "/constancias" },
+  { id: "libre", cat: "acuerdos", title: "Libre de Deuda", text: "Emití el libre de deuda y la constancia de deuda con los formatos oficiales, buscando por DNI.", to: "/documentos" },
   { id: "nomolestar", cat: "acuerdos", title: "Respuesta «NO MOLESTAR» en Chattigo", text: "Asentar en GM pestaña GENERAL con el número de contacto y cerrar en Chattigo solo como NUMERO EQUIVOCADO, idealmente en la primera vuelta." },
   { id: "faq-dni", cat: "faq", title: "¿Cómo busco un cliente por DNI?", text: "Escribí el DNI en el buscador de arriba del portal o en Padrones: te muestra el padrón y la ficha de la cuenta.", to: "/padrones" },
-  { id: "faq-desglose", cat: "faq", title: "¿Cómo le informo el desglose de la deuda al cliente?", text: "Usá la Calculadora: ingresá deuda total y capital, y copiá el mensaje oficial con un clic.", to: "/calculadora" },
+  { id: "faq-desglose", cat: "faq", title: "¿Cómo le informo el desglose de la deuda al cliente?", text: "Usá la Calculadora: ingresá deuda total y capital, y copiá el mensaje oficial con un clic.", to: "/documentos" },
   { id: "faq-pago", cat: "faq", title: "¿Qué medios de pago se aceptan?", text: "Solo transferencia a la cuenta oficial de Naranja X (Banco Galicia). No se aceptan Rapipago, Pago Fácil, Pago Mis Cuentas ni tarjeta.", to: "/plantillas" },
   { id: "faq-gm", cat: "faq", title: "No veo mis cuentas en Planes de pago", text: "Cargá tu usuario de GM en Mi ficha; el portal cruza tus cuentas con ese usuario." },
   { id: "faq-ayuda", cat: "faq", title: "¿A quién consulto una duda?", text: "A tu Senior de equipo o a Supervisión. En Agenda tenés internos y WhatsApp de todos." },

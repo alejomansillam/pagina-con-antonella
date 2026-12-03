@@ -16,6 +16,7 @@ import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { Switch } from "@/components/ui/switch";
 import { announcementFromEvent, fmtTime, validateEvent } from "@/lib/calendar-events";
+import { HOLIDAYS } from "@/lib/feriados";
 
 export const Route = createFileRoute("/_authenticated/calendario")({
   head: () => ({
@@ -32,21 +33,6 @@ export const Route = createFileRoute("/_authenticated/calendario")({
   component: Calendario,
 });
 
-// Feriados nacionales (fechas nominales; los trasladables pueden moverse por decreto)
-const HOLIDAYS: Record<string, string> = {
-  "2026-01-01": "Año Nuevo", "2026-02-16": "Carnaval", "2026-02-17": "Carnaval",
-  "2026-03-24": "Día de la Memoria", "2026-04-02": "Malvinas", "2026-04-03": "Viernes Santo",
-  "2026-05-01": "Día del Trabajador", "2026-05-25": "Revolución de Mayo", "2026-06-17": "Paso a la Inmortalidad de Güemes",
-  "2026-06-20": "Día de la Bandera", "2026-07-09": "Día de la Independencia", "2026-08-17": "San Martín",
-  "2026-10-12": "Diversidad Cultural", "2026-11-20": "Soberanía Nacional", "2026-12-08": "Inmaculada Concepción",
-  "2026-12-25": "Navidad",
-  "2027-01-01": "Año Nuevo", "2027-02-08": "Carnaval", "2027-02-09": "Carnaval",
-  "2027-03-24": "Día de la Memoria", "2027-03-26": "Viernes Santo", "2027-04-02": "Malvinas",
-  "2027-05-01": "Día del Trabajador", "2027-05-25": "Revolución de Mayo", "2027-06-17": "Paso a la Inmortalidad de Güemes",
-  "2027-06-20": "Día de la Bandera", "2027-07-09": "Día de la Independencia", "2027-08-17": "San Martín",
-  "2027-10-12": "Diversidad Cultural", "2027-11-20": "Soberanía Nacional", "2027-12-08": "Inmaculada Concepción",
-  "2027-12-25": "Navidad",
-};
 
 type Vac = { id: string; person_name: string; start_date: string; end_date: string; status: string; note: string | null; priority: string | null; team: string | null };
 
