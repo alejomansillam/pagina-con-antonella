@@ -58,8 +58,11 @@ function Carga() {
 
   const cargar = async (file: File) => {
     try {
-      const n = await importarTablero(file, setProgress);
-      toast.success(`Tablero actualizado: ${n.toLocaleString("es-AR")} cuentas`);
+      const { cuentas, manual } = await importarTablero(file, setProgress);
+      toast.success(
+        `Tablero actualizado: ${cuentas.toLocaleString("es-AR")} cuentas` +
+          (manual?.cobrado != null ? " · cobranza tomada del Excel" : ""),
+      );
       await qc.invalidateQueries({ queryKey: tableroQuery.queryKey });
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "No se pudo cargar el Excel.");
@@ -75,7 +78,7 @@ function Carga() {
         <FileSpreadsheet className="size-5 text-gold" aria-hidden /> Actualizar el tablero
       </h2>
       <p className="text-sm text-muted-foreground">
-        Subí el <strong>Tablero de control</strong> o la exportación del día. Se toma solo la hoja <strong>Hoja1</strong> (las hojas «antes de rotar» se ignoran) y se reemplaza la foto anterior.
+        Subí el <strong>Tablero de control</strong> o la exportación del día. Las cuentas salen de <strong>Hoja1</strong> y la cobranza, el ranking y los objetivos de <strong>tablero EQUIPO</strong> (lo que cargaste a mano en el Excel). Las hojas «antes de rotar» se ignoran.
       </p>
       {data?.carga && (
         <p className="text-xs text-muted-foreground">
@@ -166,7 +169,7 @@ function Objetivos({ config }: { config: Config }) {
         {campo("pct_cobranza", "Cobranza s/ padrón actual", "%")}
       </div>
       <p className="text-xs text-muted-foreground">
-        La cobranza y el ranking se cargan a mano: actualizalos cuando tengas el dato del día.
+        Se completan solos al subir el Excel (hoja tablero EQUIPO). Si cambiás algo acá, la próxima carga del Excel lo reemplaza.
       </p>
       <Button onClick={guardar} disabled={busy}>
         {busy ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Save className="size-4" aria-hidden />}

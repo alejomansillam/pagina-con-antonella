@@ -186,6 +186,48 @@ export async function leerExportacion(file: File) {
   throw new Error("No encontré la hoja de exportación (con columnas Nro_doc y Responsable).");
 }
 
+/**
+ * Lee la tabla «COMO VAMOS» de la hoja «tablero EQUIPO»: objetivos (col. M), cobranza cargada a mano
+ * (cobrado en col. L de la fila anterior a «Cobranza…», % en col. O) y ranking. Ubica las filas por su texto.
+ */
+export async function leerComoVamos(file: File): Promise<Partial<Config> | null> {
+  const buf = await file.arrayBuffer();
+  const nombres = XLSX.read(buf, { bookSheets: true }).SheetNames;
+  const hoja = nombres.find((n) => /tablero\s*equipo/i.test(n) && !/antes|rotar/i.test(n));
+  if (!hoja) return null;
+  const ws = XLSX.read(buf, { sheets: hoja, dense: true }).Sheets[hoja];
+  if (!ws) return null;
+  const g = XLSX.utils.sheet_to_json<unknown[]>(ws, { header: 1, raw: true, defval: null });
+  const L = 11, M = 12, N = 13, O = 14;
+  const fila = (re: RegExp) => g.findIndex((r) => re.test(String(r?.[N] ?? "")));
+  const numero = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
+  const out: Partial<Config> = {};
+  const obj = (re: RegExp, k: "obj_contacto" | "obj_pp" | "obj_pagos" | "obj_cobranza") => {
+    const i = fila(re);
+    const v = i >= 0 ? numero(g[i]?.[M]) : null;
+    if (v != null && v > 0 && v < 1) out[k] = v;
+    return i;
+  };
+  obj(/contacto positivo/i, "obj_contacto");
+  obj(/pp activo/i, "obj_pp");
+  obj(/cuentas con pagos/i, "obj_pagos");
+  const ic = obj(/cobranza/i, "obj_cobranza");
+  if (ic >= 0) {
+    const pctCob = numero(g[ic]?.[O]);
+    const cobrado = numero(g[ic - 1]?.[L]);
+    if (pctCob != null) out.pct_cobranza = pctCob;
+    if (cobrado != null) out.cobrado = cobrado;
+  }
+  const ir = fila(/ranking/i);
+  if (ir >= 0) {
+    const meta = String(g[ir]?.[M] ?? "").trim();
+    const actual = String(g[ir]?.[O] ?? "").trim();
+    if (meta) out.obj_ranking = meta;
+    out.ranking = actual && actual !== "-" ? actual : null;
+  }
+  return Object.keys(out).length ? out : null;
+}
+
 export async function importarTablero(file: File, onProgress: (msg: string) => void) {
   onProgress("Leyendo Excel…");
   const { hoja, cuentas, total, padron } = await leerExportacion(file);
@@ -202,5 +244,15 @@ export async function importarTablero(file: File, onProgress: (msg: string) => v
     });
     if (error) throw error;
   }
-  return cuentas.length;
+  // Cobranza, ranking y objetivos cargados a mano en «tablero EQUIPO»
+  const manual = await leerComoVamos(file);
+  if (manual) {
+    onProgress("Actualizando cobranza y objetivos…");
+    const { error } = await supabase
+      .from("tablero_config")
+      .update({ ...manual, updated_at: new Date().toISOString() })
+      .eq("id", 1);
+    if (error) throw error;
+  }
+  return { cuentas: cuentas.length, manual };
 }
