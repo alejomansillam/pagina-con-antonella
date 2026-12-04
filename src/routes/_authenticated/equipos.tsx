@@ -12,7 +12,7 @@ export const Route = createFileRoute("/_authenticated/equipos")({
   head: () => ({
     meta: [
       { title: "Equipos de gestión — Mansilla Garzón & Asoc." },
-      { name: "description", content: "Conformación de los equipos Rojo, Verde, Azul y 1142 con su senior a cargo." },
+      { name: "description", content: "Conformación de los equipos Rojo, Verde, Azul, 1142 y 111 con su senior a cargo." },
       { property: "og:title", content: "Equipos de gestión" },
       { property: "og:description", content: "Quién integra cada equipo del estudio." },
       { property: "og:type", content: "website" },

@@ -9,14 +9,17 @@ import {
   finDeMes,
   indicadores,
   num,
+  nombreCartera,
   padronInfo,
   pct,
   pesos,
   tableroQuery,
+  type CarteraTablero,
   type Config,
   type Estado,
   type Fila,
   type Indicador,
+  tieneObjetivos,
   ZONA_PREMIO,
 } from "@/lib/tablero";
 
@@ -92,6 +95,20 @@ function Tarjeta({ i, dias, equipos }: { i: Indicador; dias: number | null; equi
   const porDia = dias && i.falta ? i.falta / dias : null;
   const porEquipo = porDia && equipos ? porDia / equipos : null;
   const t = TONO[i.estado];
+  if (i.objetivo == null) {
+    return (
+      <article className="surface surface-lift flex flex-col gap-3 p-5">
+        <div className="flex items-start justify-between gap-2">
+          <h3 className="font-semibold leading-tight">{i.nombre}</h3>
+          <span className="shrink-0 rounded-full bg-secondary px-2 py-0.5 text-[11px] font-medium text-muted-foreground">Sin objetivo</span>
+        </div>
+        <p className="font-display text-4xl font-bold tabular-nums">{pct(i.vamos, 2)}</p>
+        <p className="mt-auto text-xs text-muted-foreground">
+          {i.vamos == null ? "Sin datos cargados" : i.unidad === "$" ? "Cobranza sobre el padrón" : "Sobre el total del padrón"} · objetivo a definir
+        </p>
+      </article>
+    );
+  }
   return (
     <article className={cn("surface surface-lift flex flex-col gap-4 p-5", i.estado === "ok" && "ring-2 ring-emerald-400/40")}>
       <div className="flex items-start justify-between gap-2">
@@ -170,16 +187,19 @@ function Equipos({ equipos, config, dias }: { equipos: Fila[]; config: Config; d
     <section className="space-y-4">
       <div>
         <h3 className="flex items-center gap-2 font-display text-2xl">
-          <Users className="size-5 text-gold" aria-hidden /> Cada equipo hacia la meta
+          <Users className="size-5 text-gold" aria-hidden /> {equipos.length > 1 ? "Cada equipo hacia la meta" : "El equipo hacia la meta"}
         </h3>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Lo que le falta a cada equipo{dias ? " y cuánto suma por día para llegar al cierre" : ""}. Si cada equipo llega a su parte, llegamos todos.
-        </p>
+        {equipos.length > 1 && (
+          <p className="mt-1 text-sm text-muted-foreground">
+            Lo que le falta a cada equipo{dias ? " y cuánto suma por día para llegar al cierre" : ""}. Si cada equipo llega a su parte, llegamos todos.
+          </p>
+        )}
       </div>
       <div className="stagger-children grid gap-4 md:grid-cols-3">
         {equipos.map((e) => {
           const objs = indicadores(e, config).filter((i) => i.unidad === "cuentas");
           const listos = objs.filter((i) => i.falta === 0).length;
+          const conMeta = objs.some((i) => i.objetivo != null);
           const lider = e.nombre === cabeza;
           return (
             <article key={e.nombre} className={cn("surface surface-lift relative p-5", lider && "ring-2 ring-gold/50")}>
@@ -193,7 +213,7 @@ function Equipos({ equipos, config, dias }: { equipos: Fila[]; config: Config; d
                 <span className="text-xs text-muted-foreground">{num(e.padron)} cuentas</span>
               </div>
               <p className="mt-0.5 text-xs text-muted-foreground">
-                {listos} de {objs.length} metas logradas · avance del padrón {pct(e.gestionadas / (e.padron || 1), 0)}
+                {conMeta && `${listos} de ${objs.length} metas logradas · `}avance del padrón {pct(e.gestionadas / (e.padron || 1), 0)}
               </p>
               <ul className="mt-4 space-y-4">
                 {objs.map((i) => {
@@ -203,14 +223,18 @@ function Equipos({ equipos, config, dias }: { equipos: Fila[]; config: Config; d
                     <li key={i.clave}>
                       <div className="flex items-baseline justify-between gap-2 text-sm">
                         <span className="font-medium">{i.nombre.replace("Cuentas con pagos", "Con pagos").replace("Cuentas con ", "")}</span>
-                        <span className={cn("tabular-nums text-xs", TONO[i.estado].text)}>{pct(i.vamos)} / {pct(i.objetivo)}</span>
+                        <span className={cn("tabular-nums text-xs", TONO[i.estado].text)}>
+                          {pct(i.vamos)}{i.objetivo != null && ` / ${pct(i.objetivo)}`}
+                        </span>
                       </div>
-                      <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-secondary">
-                        <div
-                          className={cn("h-full rounded-full transition-[width] duration-1000 ease-out motion-reduce:transition-none", TONO[i.estado].bar)}
-                          style={{ width: listo ? `${w}%` : "0%" }}
-                        />
-                      </div>
+                      {i.objetivo != null && (
+                        <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-secondary">
+                          <div
+                            className={cn("h-full rounded-full transition-[width] duration-1000 ease-out motion-reduce:transition-none", TONO[i.estado].bar)}
+                            style={{ width: listo ? `${w}%` : "0%" }}
+                          />
+                        </div>
+                      )}
                       <p className="mt-1 text-xs text-muted-foreground">
                         {i.falta === 0 ? (
                           <span className="font-medium text-emerald-600">✓ Meta lograda</span>
@@ -219,6 +243,8 @@ function Equipos({ equipos, config, dias }: { equipos: Fila[]; config: Config; d
                             Faltan <strong className="text-foreground tabular-nums">{num(i.falta)}</strong>
                             {porDia != null && <> · <strong className="text-foreground tabular-nums">{num(porDia)}</strong> por día</>}
                           </>
+                        ) : i.objetivo == null ? (
+                          "Objetivo a definir"
                         ) : (
                           "—"
                         )}
@@ -238,18 +264,51 @@ function Equipos({ equipos, config, dias }: { equipos: Fila[]; config: Config; d
 const fecha = (iso: string) =>
   new Date(iso).toLocaleString("es-AR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
-export function ComoVamos({ compact = false }: { compact?: boolean }) {
-  const { data, isLoading } = useQuery(tableroQuery);
+/** Selector de cartera (abogado). Controlado desde Tablero diario; en Inicio maneja su propio estado. */
+export function SelectorCartera({ carteras, valor, onChange }: { carteras: CarteraTablero[]; valor: string; onChange: (c: string) => void }) {
+  return (
+    <div role="tablist" aria-label="Cartera" className="flex flex-wrap gap-2">
+      {carteras.map(({ config: c, carga }) => {
+        const activa = c.codigo === valor;
+        return (
+          <button
+            key={c.codigo}
+            role="tab"
+            aria-selected={activa}
+            onClick={() => onChange(c.codigo)}
+            className={cn(
+              "rounded-full border px-4 py-2 text-sm font-medium transition-colors",
+              activa ? "border-primary bg-primary text-primary-foreground shadow" : "border-border bg-card hover:border-gold/60",
+            )}
+          >
+            {nombreCartera(c)}
+            {c.senior && <span className={cn("ml-1.5 text-xs", activa ? "text-primary-foreground/70" : "text-muted-foreground")}>· {c.senior}</span>}
+            {!carga && <span className={cn("ml-1.5 text-xs", activa ? "text-primary-foreground/70" : "text-muted-foreground")}>· sin datos</span>}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+export function ComoVamos({ compact = false, cartera, onCartera }: { compact?: boolean; cartera?: string | undefined; onCartera?: ((c: string) => void) | undefined }) {
+  const { data: carteras = [], isLoading } = useQuery(tableroQuery);
+  const [propia, setPropia] = useState<string | null>(null);
+  const elegida = cartera ?? propia ?? carteras[0]?.config.codigo ?? "";
+  const data = carteras.find((x) => x.config.codigo === elegida) ?? carteras[0];
+  const elegir = onCartera ?? setPropia;
   const c = data?.config ?? null;
+  const conObjetivos = tieneObjetivos(c);
   const items = indicadores(data?.total ?? null, c);
   const dias = diasHabilesAlCierre();
   const nEquipos = data?.equipos.length ?? 0;
   const logrados = items.filter((i) => i.falta === 0).length;
-  const padron = padronInfo(c?.padron, data?.carga?.file_name);
+  const padron = padronInfo(c?.padron);
   const conDatos = items.filter((i) => i.avance != null);
   const general = conDatos.length ? conDatos.reduce((a, i) => a + Math.min(1, i.avance ?? 0), 0) / conDatos.length : null;
   const generalAnim = useCountUp(general ?? 0, 1200);
   const mensaje = (() => {
+    if (!conObjetivos) return data?.carga ? "Objetivos a definir. Mientras tanto, así viene el equipo 👇" : null;
     if (!items.length || general == null) return null;
     if (logrados === items.length) return "¡Todas las metas cumplidas! Ahora a sostenerlo 🏆";
     const cerca = items
@@ -261,33 +320,40 @@ export function ComoVamos({ compact = false }: { compact?: boolean }) {
 
   return (
     <div className="space-y-5">
+      {carteras.length > 1 && <SelectorCartera carteras={carteras} valor={data?.config.codigo ?? ""} onChange={elegir} />}
       <section className="ink-panel relative overflow-hidden p-6 md:p-8">
         <div className="relative flex flex-wrap items-end justify-between gap-5">
           <div>
-            {padron && (
+            {c && (
               <p className="mb-4 inline-flex flex-wrap items-center gap-x-2 gap-y-1 rounded-full border border-gold/40 bg-gold/10 px-3.5 py-1.5 text-xs font-medium text-gold-soft">
                 <ClipboardList className="size-3.5" aria-hidden />
-                <span className="font-semibold">{padron.nombre}</span>
-                <span className="text-ink-foreground/50">·</span>
-                <span>del {padron.fecha}</span>
-                {padron.cartera && (
+                <span className="font-semibold">{nombreCartera(c)}</span>
+                {padron && (
                   <>
                     <span className="text-ink-foreground/50">·</span>
-                    <span>Cartera {padron.cartera}</span>
+                    <span>{padron.nombre}</span>
+                    <span className="text-ink-foreground/50">·</span>
+                    <span>del {padron.fecha}</span>
+                  </>
+                )}
+                {c.senior && (
+                  <>
+                    <span className="text-ink-foreground/50">·</span>
+                    <span>Senior {c.senior}</span>
                   </>
                 )}
               </p>
             )}
-            <p className="eyebrow">Objetivos del equipo · {c?.periodo ?? "N1"}</p>
+            <p className="eyebrow">{conObjetivos ? `Objetivos del equipo · ${c?.periodo ?? "N1"}` : "Seguimiento del equipo"}</p>
             <h2 className="mt-2 flex items-center gap-2 font-display text-3xl md:text-4xl">
               <Target className="size-7 text-gold" aria-hidden /> Cómo vamos
             </h2>
             <p className="mt-2 text-sm text-ink-foreground/70">
               {data?.carga?.uploaded_at
-                ? `Actualizado ${fecha(data.carga.uploaded_at)} · ${num(data.total?.padron ?? 0)} cuentas · ${nEquipos} equipos`
+                ? `Actualizado ${fecha(data.carga.uploaded_at)} · ${num(data.total?.padron ?? 0)} cuentas · ${nEquipos} ${nEquipos === 1 ? "equipo" : "equipos"}`
                 : isLoading
                   ? "Cargando…"
-                  : "Todavía no se cargó el tablero del día"}
+                  : "Todavía no se cargó el Excel de esta cartera"}
             </p>
           </div>
           <div className="flex flex-wrap gap-3">
@@ -301,7 +367,7 @@ export function ComoVamos({ compact = false }: { compact?: boolean }) {
                 </p>
               </div>
             )}
-            {items.length > 0 && (
+            {conObjetivos && items.length > 0 && (
               <div className="rounded-xl border border-ink-foreground/15 bg-ink-foreground/[0.06] px-4 py-3">
                 <p className="text-xs text-ink-foreground/70">Metas logradas</p>
                 <p className="font-display text-3xl font-bold leading-tight tabular-nums">
@@ -309,17 +375,18 @@ export function ComoVamos({ compact = false }: { compact?: boolean }) {
                 </p>
               </div>
             )}
-            {c && (
+            {c && (c.obj_ranking || c.ranking) && (
               <div className="rounded-xl border border-ink-foreground/15 bg-ink-foreground/[0.06] px-4 py-3">
                 <p className="flex items-center gap-1.5 text-xs text-ink-foreground/70">
-                  <Medal className="size-3.5" aria-hidden /> Ranking · meta {c.obj_ranking}
+                  <Medal className="size-3.5" aria-hidden /> Ranking{c.obj_ranking && ` · meta ${c.obj_ranking}`}
                 </p>
                 <p className="font-display text-3xl font-bold leading-tight">{c.ranking || "—"}</p>
               </div>
             )}
           </div>
         </div>
-        {general != null && (
+        {!conObjetivos && mensaje && <p className="relative mt-6 text-base font-medium md:text-lg">{mensaje}</p>}
+        {conObjetivos && general != null && (
           <div className="relative mt-7">
             <div className="flex items-baseline justify-between gap-3">
               <p className="flex items-center gap-2 text-sm font-medium">

@@ -16,40 +16,58 @@ export type Fila = {
   deuda: number;
 };
 
+/** Cartera (abogado) con sus objetivos y datos manuales. Objetivo null = sin objetivo definido. */
 export type Config = {
+  codigo: string;
+  vuelta: string | null;
+  senior: string | null;
+  orden: number;
   periodo: string;
   padron: string | null;
-  obj_contacto: number;
-  obj_pp: number;
-  obj_pagos: number;
-  obj_cobranza: number;
-  obj_ranking: string;
+  obj_contacto: number | null;
+  obj_pp: number | null;
+  obj_pagos: number | null;
+  obj_cobranza: number | null;
+  obj_ranking: string | null;
   cobrado: number | null;
   pct_cobranza: number | null;
   ranking: string | null;
-  fin_periodo: string | null;
   updated_at: string;
+};
+
+export type CarteraTablero = {
+  config: Config;
+  total: Fila | null;
+  equipos: Fila[];
+  carga: { file_name: string | null; row_count: number | null; uploaded_at: string } | null;
 };
 
 export const tableroQuery = {
   queryKey: ["tablero"] as const,
-  queryFn: async () => {
+  queryFn: async (): Promise<CarteraTablero[]> => {
     const [res, cfg, imp] = await Promise.all([
       supabase.rpc("tablero_resumen"),
-      supabase.from("tablero_config").select("*").eq("id", 1).maybeSingle(),
-      supabase.from("data_imports").select("file_name, row_count, uploaded_at").eq("kind", "tablero").maybeSingle(),
+      supabase.from("carteras").select("*").order("orden"),
+      supabase.from("data_imports").select("kind, file_name, row_count, uploaded_at").like("kind", "tablero:%"),
     ]);
     if (res.error) throw res.error;
-    const filas = (res.data ?? []) as Fila[];
+    if (cfg.error) throw cfg.error;
+    const filas = (res.data ?? []) as (Fila & { cartera: string })[];
     const orden = (a: Fila, b: Fila) => (a.nombre ?? "").localeCompare(b.nombre ?? "");
-    return {
-      total: filas.find((f) => f.nivel === "total") ?? null,
-      equipos: filas.filter((f) => f.nivel === "equipo").sort(orden),
-      config: (cfg.data ?? null) as Config | null,
-      carga: imp.data,
-    };
+    return ((cfg.data ?? []) as Config[]).map((config) => {
+      const propias = filas.filter((f) => f.cartera === config.codigo);
+      return {
+        config,
+        total: propias.find((f) => f.nivel === "total") ?? null,
+        equipos: propias.filter((f) => f.nivel === "equipo").sort(orden),
+        carga: (imp.data ?? []).find((d) => d.kind === `tablero:${config.codigo}`) ?? null,
+      };
+    });
   },
 };
+
+export const nombreCartera = (c: Pick<Config, "codigo" | "vuelta">) =>
+  `Abogado ${c.codigo}${c.vuelta ? ` · ${c.vuelta}` : ""}`;
 
 /** División segura: sin datos devuelve null (se muestra "—" en vez de #DIV/0!). */
 export const ratio = (a: number | null | undefined, b: number | null | undefined) =>
@@ -65,7 +83,7 @@ export const pesos = (v: number) =>
 
 /** Semáforo con los cortes del tablero: menos de 90%, 90% a 100%, más de 100% del objetivo. */
 export type Estado = "bajo" | "cerca" | "ok" | "sin";
-export function estado(vamos: number | null, objetivo: number): Estado {
+export function estado(vamos: number | null, objetivo: number | null): Estado {
   if (vamos == null || !objetivo) return "sin";
   const r = vamos / objetivo;
   return r >= 1 ? "ok" : r >= 0.9 ? "cerca" : "bajo";
@@ -73,16 +91,14 @@ export function estado(vamos: number | null, objetivo: number): Estado {
 
 const MESES = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
 
-/** Nombre y fecha del padrón en curso, p. ej. «Padrón Noviembre 2026 · 26/11/2026 · Cartera 1135». */
-export function padronInfo(padron: string | null | undefined, archivo: string | null | undefined) {
+/** Nombre y fecha del padrón en curso, p. ej. «Padrón Noviembre 2026 · 26/11/2026». */
+export function padronInfo(padron: string | null | undefined) {
   if (!padron) return null;
   const [y, m, d] = padron.split("-").map(Number);
   if (!y || !m || !d) return null;
-  const cartera = archivo?.match(/\b(1\d{3})\b/)?.[1] ?? null;
   return {
     nombre: `Padrón ${MESES[m - 1]} ${y}`,
     fecha: `${String(d).padStart(2, "0")}/${String(m).padStart(2, "0")}/${y}`,
-    cartera,
   };
 }
 
@@ -113,7 +129,8 @@ export function diasHabilesHasta(fin: string | null | undefined): number | null 
 export type Indicador = {
   clave: string;
   nombre: string;
-  objetivo: number;
+  /** null = sin objetivo definido para esta cartera. */
+  objetivo: number | null;
   vamos: number | null;
   /** Avance sobre la meta (vamos ÷ objetivo), 0–1+. */
   avance: number | null;
@@ -127,33 +144,37 @@ export type Indicador = {
 
 export const ZONA_PREMIO = 0.9;
 
-/** Indicadores «Cómo vamos» con las mismas fórmulas del Excel. */
+/** Indicadores «Cómo vamos» con las mismas fórmulas del Excel. Sin objetivo: solo se muestra cómo vamos. */
 export function indicadores(t: Fila | null, c: Config | null): Indicador[] {
   if (!c) return [];
   const padron = t?.padron ?? 0;
-  const cuentas = (clave: string, nombre: string, obj: number, actual: number): Indicador => {
+  const cuentas = (clave: string, nombre: string, obj: number | null, actual: number): Indicador => {
     const vamos = ratio(actual, padron);
     return {
       clave, nombre, objetivo: obj, vamos, unidad: "cuentas",
-      avance: ratio(vamos, obj),
-      falta: padron ? Math.max(0, Math.ceil(padron * obj - actual)) : null,
-      faltaPremio: padron ? Math.max(0, Math.ceil(padron * obj * ZONA_PREMIO - actual)) : null,
+      avance: obj ? ratio(vamos, obj) : null,
+      falta: padron && obj ? Math.max(0, Math.ceil(padron * obj - actual)) : null,
+      faltaPremio: padron && obj ? Math.max(0, Math.ceil(padron * obj * ZONA_PREMIO - actual)) : null,
       estado: estado(vamos, obj),
     };
   };
   const cob = c.pct_cobranza;
-  const faltaCob = c.cobrado != null && cob ? Math.max(0, (c.cobrado * c.obj_cobranza) / cob - c.cobrado) : null;
-  const premioCob = c.cobrado != null && cob ? Math.max(0, (c.cobrado * c.obj_cobranza * ZONA_PREMIO) / cob - c.cobrado) : null;
+  const oc = c.obj_cobranza;
+  const faltaCob = c.cobrado != null && cob && oc ? Math.max(0, (c.cobrado * oc) / cob - c.cobrado) : null;
+  const premioCob = c.cobrado != null && cob && oc ? Math.max(0, (c.cobrado * oc * ZONA_PREMIO) / cob - c.cobrado) : null;
   return [
     cuentas("contacto", "Contacto positivo", c.obj_contacto, t?.positivos ?? 0),
     cuentas("pp", "Cuentas con PP activo", c.obj_pp, t?.planes ?? 0),
     cuentas("pagos", "Cuentas con pagos", c.obj_pagos, t?.pagos ?? 0),
     {
-      clave: "cobranza", nombre: "Cobranza sobre el padrón", objetivo: c.obj_cobranza, vamos: cob, unidad: "$",
-      avance: ratio(cob, c.obj_cobranza), falta: faltaCob, faltaPremio: premioCob, estado: estado(cob, c.obj_cobranza),
+      clave: "cobranza", nombre: "Cobranza sobre el padrón", objetivo: oc, vamos: cob, unidad: "$",
+      avance: oc ? ratio(cob, oc) : null, falta: faltaCob, faltaPremio: premioCob, estado: estado(cob, oc),
     },
   ];
 }
+
+export const tieneObjetivos = (c: Config | null) =>
+  !!c && [c.obj_contacto, c.obj_pp, c.obj_pagos, c.obj_cobranza].some((v) => v != null && v > 0);
 
 // ---------- Lectura del Excel de exportación ----------
 
@@ -189,9 +210,12 @@ export async function leerExportacion(file: File) {
     if (!head || !("Nro_doc" in head) || !("Responsable" in head)) continue;
     const cuentas: CuentaTablero[] = [];
     let padron: string | null = null;
+    const abogados = new Set<string>();
     for (const r of filas) {
       if (vacio(r["Nro_doc"])) continue;
       if (uno(r["Desasignada"])) continue;
+      const ab = String(r["Abogado"] ?? "").replace(/\D/g, "");
+      if (ab) abogados.add(ab);
       const fp = r["Padron"];
       if (!padron && typeof fp === "number") {
         const d = XLSX.SSF.parse_date_code(fp);
@@ -211,7 +235,7 @@ export async function leerExportacion(file: File) {
     }
     // Un DNI repetido rompe la carga en la base: queda la última fila de cada uno.
     const unicas = [...new Map(cuentas.map((c) => [c.nro_doc, c])).values()];
-    return { hoja, cuentas: unicas, total: filas.length, padron };
+    return { hoja, cuentas: unicas, total: filas.length, padron, abogados: [...abogados] };
   }
   throw new Error("No encontré la hoja de exportación (con columnas Nro_doc y Responsable).");
 }
@@ -258,13 +282,18 @@ export async function leerComoVamos(file: File): Promise<Partial<Config> | null>
   return Object.keys(out).length ? out : null;
 }
 
-export async function importarTablero(file: File, onProgress: (msg: string) => void) {
+export async function importarTablero(file: File, cartera: string, onProgress: (msg: string) => void) {
   onProgress("Leyendo Excel…");
-  const { hoja, cuentas, total, padron } = await leerExportacion(file);
+  const { hoja, cuentas, total, padron, abogados } = await leerExportacion(file);
+  // Resguardo: que no se cargue el Excel de un abogado en la pestaña de otro
+  if (abogados.length && !abogados.includes(cartera)) {
+    throw new Error(`Este Excel es del abogado ${abogados.join(", ")}, no del ${cartera}. Elegí la pestaña correcta.`);
+  }
   const CHUNK = 2500;
   for (let i = 0; i < cuentas.length; i += CHUNK) {
     onProgress(`Guardando ${Math.min(i + CHUNK, cuentas.length).toLocaleString("es-AR")} de ${cuentas.length.toLocaleString("es-AR")}…`);
     const { error } = await supabase.rpc("import_tablero", {
+      _cartera: cartera,
       _rows: cuentas.slice(i, i + CHUNK),
       _reset: i === 0,
       _final: i + CHUNK >= cuentas.length,
@@ -279,9 +308,9 @@ export async function importarTablero(file: File, onProgress: (msg: string) => v
   if (manual) {
     onProgress("Actualizando cobranza y objetivos…");
     const { error } = await supabase
-      .from("tablero_config")
+      .from("carteras")
       .update({ ...manual, updated_at: new Date().toISOString() })
-      .eq("id", 1);
+      .eq("codigo", cartera);
     if (error) throw error;
   }
   return { cuentas: cuentas.length, manual };

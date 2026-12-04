@@ -992,6 +992,60 @@ export type Database = {
         }
         Relationships: []
       }
+      carteras: {
+        Row: {
+          cobrado: number | null
+          codigo: string
+          obj_cobranza: number | null
+          obj_contacto: number | null
+          obj_pagos: number | null
+          obj_pp: number | null
+          obj_ranking: string | null
+          orden: number
+          padron: string | null
+          pct_cobranza: number | null
+          periodo: string
+          ranking: string | null
+          senior: string | null
+          updated_at: string
+          vuelta: string | null
+        }
+        Insert: {
+          cobrado?: number | null
+          codigo: string
+          obj_cobranza?: number | null
+          obj_contacto?: number | null
+          obj_pagos?: number | null
+          obj_pp?: number | null
+          obj_ranking?: string | null
+          orden?: number
+          padron?: string | null
+          pct_cobranza?: number | null
+          periodo?: string
+          ranking?: string | null
+          senior?: string | null
+          updated_at?: string
+          vuelta?: string | null
+        }
+        Update: {
+          cobrado?: number | null
+          codigo?: string
+          obj_cobranza?: number | null
+          obj_contacto?: number | null
+          obj_pagos?: number | null
+          obj_pp?: number | null
+          obj_ranking?: string | null
+          orden?: number
+          padron?: string | null
+          pct_cobranza?: number | null
+          periodo?: string
+          ranking?: string | null
+          senior?: string | null
+          updated_at?: string
+          vuelta?: string | null
+        }
+        Relationships: []
+      }
       cancelaciones: {
         Row: {
           apellido: string | null
@@ -1515,13 +1569,14 @@ export type Database = {
         Returns: number
       }
       import_tablero: {
-        Args: { _file_name: string; _final: boolean; _padron: string | null; _reset: boolean; _rows: Json; _total: number }
+        Args: { _cartera: string; _file_name: string; _final: boolean; _padron: string | null; _reset: boolean; _rows: Json; _total: number }
         Returns: number
       }
       tablero_resumen: {
         Args: never
         Returns: {
           cancelan: number
+          cartera: string
           deuda: number
           equipo: string | null
           gestionadas: number

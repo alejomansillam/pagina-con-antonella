@@ -70,7 +70,7 @@ export function InstantSearch({ className }: { className?: string }) {
       { name: "Discriminación de deuda", purpose: "Capital, intereses y honorarios", to: "/documentos" },
       { name: "Libre de deuda y constancias", purpose: "Documentos oficiales", to: "/documentos" },
       { name: "Agenda del estudio", purpose: "Contactos e internos", to: "/directorio" },
-      { name: "Equipos", purpose: "Rojo, Verde, Azul y 1142", to: "/equipos" },
+      { name: "Equipos", purpose: "Rojo, Verde, Azul, 1142 y 111", to: "/equipos" },
       { name: "Planes de pago", purpose: "Vencimientos y cuotas", to: "/planes" },
       { name: "Calendario", purpose: "Feriados, cumpleaños y vacaciones", to: "/calendario" as string },
     ];
