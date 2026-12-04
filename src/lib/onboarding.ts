@@ -102,6 +102,7 @@ export const BUDDIES = [
   { team: "Equipo Verde", name: "Daniela Cortez", role: "Gestora Senior" },
   { team: "Equipo Azul", name: "Pilar Solano", role: "Gestora Senior" },
   { team: "Equipo 1142", name: "Moriana Rey", role: "Gestora Senior" },
+  { team: "Equipo 111", name: "Rocío López", role: "Gestora Senior" },
   { team: "Supervisión general", name: "Milagros Villegas", role: "Supervisora General" },
 ] as const;
 

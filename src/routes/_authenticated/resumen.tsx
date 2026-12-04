@@ -122,7 +122,7 @@ function Resumen() {
       conPago: res.reduce((a, r) => a + num(r.cuentas_con_pago), 0),
       cancel: avg(res.map((r) => pct(r.pct_cancel_pp_sobre_asignado))),
     };
-    const carteras = cartera === "Todas" ? ["1135", "1142"] : [cartera];
+    const carteras = cartera === "Todas" ? ["1135", "1142", "111"] : [cartera];
     const ranking = carteras.map((c) => ({
       c,
       items: ["N1", "N2", "N3"]
@@ -195,7 +195,7 @@ function Resumen() {
       ) : (
         <>
           <div className="space-y-3 rounded-xl border bg-card p-4">
-            <Pills label="Cartera / Abogado" value={cartera} onChange={setCartera} options={["Todas", "1135", "1142"]} />
+            <Pills label="Cartera / Abogado" value={cartera} onChange={setCartera} options={["Todas", "1135", "1142", "111"]} />
             <Pills label="Padrón / Instancia" value={padron} onChange={(v) => { setPadron(v); if (v !== "Todos") setNivelEvo(v); }} options={view.padrones} />
             <p className="text-sm font-medium">Viendo: {cartera === "Todas" ? "Ambas carteras" : `Abogado ${cartera}`} · {padron === "Todos" ? "Todos los padrones" : `Padrón ${padron}`}</p>
           </div>

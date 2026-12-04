@@ -170,7 +170,7 @@ export function InstantSearch({ className }: { className?: string }) {
               <IdCard className="size-4 shrink-0 text-primary" aria-hidden />
               <span>
                 <span className="block text-sm font-semibold">Abrir ficha del DNI {dniTerm}</span>
-                <span className="text-xs text-muted-foreground">Buscar en padrones 1135 y 1142</span>
+                <span className="text-xs text-muted-foreground">Buscar en padrones 1135, 1142 y 111</span>
               </span>
             </button>
           )}

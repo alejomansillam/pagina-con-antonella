@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 
-export const ABOGADOS = ["A1135", "A1142"] as const;
+export const ABOGADOS = ["A1135", "A1142", "A111"] as const;
 export const RIESGOS = ["NAR-ALTO", "NAR-MEDIO", "NAR-BAJO"] as const;
 type Abogado = (typeof ABOGADOS)[number];
 type Riesgo = (typeof RIESGOS)[number];
@@ -16,6 +16,7 @@ export function normalizeAbogado(v: string | null | undefined): Abogado | "" {
   const s = (v ?? "").replace(/\D/g, "");
   if (s.includes("1135")) return "A1135";
   if (s.includes("1142")) return "A1142";
+  if (s === "111" || s.startsWith("111")) return "A111";
   return "";
 }
 
@@ -111,12 +112,14 @@ export function PisoDeudaCalc({ initialAbogado = "", compact = false }: { initia
         <p className="mt-1 text-sm text-muted-foreground">
           {factor != null && Number.isFinite(coef)
             ? `Saldo × ${fmtNum(factor)} × ${fmtNum(coef)}`
-            : "Elegí abogado, riesgo e ingresá el saldo."}
+            : abogado && data && !RIESGOS.some((r) => data.factors[`${abogado}|${r}`] != null)
+              ? `Todavía no hay factores de piso cargados para ${abogado}.`
+              : "Elegí abogado, riesgo e ingresá el saldo."}
         </p>
       </div>
 
       <Button type="button" variant="outline" size="sm" disabled={!Number.isFinite(k)} onClick={() => setShowAll((s) => !s)}>
-        {showAll ? "Ocultar los 6 pisos" : "Ver los 6 pisos posibles"}
+        {showAll ? "Ocultar los pisos" : "Ver todos los pisos posibles"}
       </Button>
       {showAll && Number.isFinite(k) && data && (
         <div className="overflow-x-auto">

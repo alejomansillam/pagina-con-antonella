@@ -29,7 +29,7 @@ export const Route = createFileRoute("/_authenticated/padrones")({
 });
 
 type Inst = string; // "1135-N1" … (legacy: "N1")
-const CARTERAS = ["1135", "1142"] as const;
+const CARTERAS = ["1135", "1142", "111"] as const;
 const split = (i: string) => { const [a, b] = i.includes("-") ? i.split("-") : ["", i]; return { cartera: a ?? "", code: b ?? i }; };
 
 const uploadsQuery = {
@@ -55,7 +55,7 @@ function Padrones() {
   const [q, setQ] = useState(search.dni ?? "");
   useEffect(() => { if (search.dni) setQ(search.dni); }, [search.dni]);
   const [busy, setBusy] = useState<Inst | null>(null);
-  const [cf, setCf] = useState<"Todas" | "1135" | "1142">("Todas");
+  const [cf, setCf] = useState<"Todas" | (typeof CARTERAS)[number]>("Todas");
   const dni = q.replace(/\D/g, "");
 
   const { data: results = [], isFetching } = useQuery({

@@ -76,7 +76,7 @@ const GROUPS = [
   {
     label: "Equipos y agenda",
     items: [
-      { to: "/equipos", label: "Equipos", icon: Users, hint: "Rojo, Verde, Azul y 1142" },
+      { to: "/equipos", label: "Equipos", icon: Users, hint: "Rojo, Verde, Azul, 1142 y 111" },
       { to: "/calendario", label: "Calendario", icon: CalendarDays, hint: "Feriados, cumpleaños y vacaciones" },
       { to: "/directorio", label: "Agenda", icon: Contact, hint: "Internos y WhatsApp" },
       { to: "/perfil", label: "Mi ficha", icon: UserRound, hint: "Tus datos y cumpleaños" },
