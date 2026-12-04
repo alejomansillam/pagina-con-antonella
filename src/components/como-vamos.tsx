@@ -5,7 +5,8 @@ import { ArrowRight, CalendarClock, CheckCircle2, ClipboardList, Flame, Medal, S
 
 import { cn } from "@/lib/utils";
 import {
-  diasHabilesHasta,
+  diasHabilesAlCierre,
+  finDeMes,
   indicadores,
   num,
   padronInfo,
@@ -241,7 +242,7 @@ export function ComoVamos({ compact = false }: { compact?: boolean }) {
   const { data, isLoading } = useQuery(tableroQuery);
   const c = data?.config ?? null;
   const items = indicadores(data?.total ?? null, c);
-  const dias = diasHabilesHasta(c?.fin_periodo);
+  const dias = diasHabilesAlCierre();
   const nEquipos = data?.equipos.length ?? 0;
   const logrados = items.filter((i) => i.falta === 0).length;
   const padron = padronInfo(c?.padron, data?.carga?.file_name);
@@ -293,7 +294,7 @@ export function ComoVamos({ compact = false }: { compact?: boolean }) {
             {dias != null && (
               <div className="rounded-xl border border-ink-foreground/15 bg-ink-foreground/[0.06] px-4 py-3">
                 <p className="flex items-center gap-1.5 text-xs text-ink-foreground/70">
-                  <CalendarClock className="size-3.5" aria-hidden /> Para el cierre
+                  <CalendarClock className="size-3.5" aria-hidden /> Al cierre del {finDeMes().toLocaleDateString("es-AR", { day: "numeric", month: "numeric" })}
                 </p>
                 <p className="font-display text-3xl font-bold leading-tight text-gold-soft tabular-nums">
                   {dias} <span className="text-base font-medium">días hábiles</span>

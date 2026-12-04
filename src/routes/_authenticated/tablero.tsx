@@ -102,14 +102,13 @@ const CAMPOS_PCT = [
   ["obj_cobranza", "Cobranza s/ padrón"],
 ] as const;
 
-type Clave = "periodo" | "fin_periodo" | "obj_ranking" | "ranking" | "cobrado" | "pct_cobranza" | (typeof CAMPOS_PCT)[number][0];
+type Clave = "periodo" | "obj_ranking" | "ranking" | "cobrado" | "pct_cobranza" | (typeof CAMPOS_PCT)[number][0];
 type Form = Record<Clave, string>;
 
 function Objetivos({ config }: { config: Config }) {
   const qc = useQueryClient();
   const toForm = (c: Config) => ({
     periodo: c.periodo,
-    fin_periodo: c.fin_periodo ?? "",
     obj_ranking: c.obj_ranking,
     ranking: c.ranking ?? "",
     cobrado: c.cobrado?.toString() ?? "",
@@ -131,7 +130,6 @@ function Objetivos({ config }: { config: Config }) {
       .from("tablero_config")
       .update({
         periodo: f.periodo || "N1",
-        fin_periodo: f.fin_periodo || null,
         obj_ranking: f.obj_ranking,
         ranking: f.ranking || null,
         cobrado: n(f.cobrado),
@@ -152,7 +150,7 @@ function Objetivos({ config }: { config: Config }) {
   const campo = (k: Clave, label: string, sufijo?: string) => (
     <div className="space-y-1">
       <Label htmlFor={k} className="text-xs">{label}{sufijo && ` (${sufijo})`}</Label>
-      <Input id={k} type={k === "fin_periodo" ? "date" : "text"} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} inputMode={k === "fin_periodo" ? undefined : "decimal"} />
+      <Input id={k} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} inputMode="decimal" />
     </div>
   );
 
@@ -161,7 +159,6 @@ function Objetivos({ config }: { config: Config }) {
       <h2 className="font-display text-xl">Objetivos y datos manuales</h2>
       <div className="grid gap-3 sm:grid-cols-2">
         {campo("periodo", "Período")}
-        {campo("fin_periodo", "Cierre del período")}
         {CAMPOS_PCT.map(([k, l]) => campo(k, l, "%"))}
         {campo("obj_ranking", "Objetivo de ranking")}
         {campo("ranking", "Ranking actual")}

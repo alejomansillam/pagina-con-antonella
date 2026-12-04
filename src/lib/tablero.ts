@@ -87,6 +87,15 @@ export function padronInfo(padron: string | null | undefined, archivo: string | 
 }
 
 /** Días hábiles desde hoy (inclusive) hasta el cierre (inclusive), sin fines de semana ni feriados. */
+export function finDeMes(hoy = new Date()) {
+  return new Date(hoy.getFullYear(), hoy.getMonth() + 1, 0, 12);
+}
+
+/** Días hábiles desde hoy (inclusive) hasta el último día del mes (inclusive): el objetivo es mensual. */
+export function diasHabilesAlCierre(): number {
+  return diasHabilesHasta(isoDate(finDeMes())) ?? 0;
+}
+
 export function diasHabilesHasta(fin: string | null | undefined): number | null {
   if (!fin) return null;
   const end = new Date(fin + "T12:00");
