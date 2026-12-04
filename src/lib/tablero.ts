@@ -71,6 +71,21 @@ export function estado(vamos: number | null, objetivo: number): Estado {
   return r >= 1 ? "ok" : r >= 0.9 ? "cerca" : "bajo";
 }
 
+const MESES = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
+
+/** Nombre y fecha del padrón en curso, p. ej. «Padrón Noviembre 2026 · 26/11/2026 · Cartera 1135». */
+export function padronInfo(padron: string | null | undefined, archivo: string | null | undefined) {
+  if (!padron) return null;
+  const [y, m, d] = padron.split("-").map(Number);
+  if (!y || !m || !d) return null;
+  const cartera = archivo?.match(/\b(1\d{3})\b/)?.[1] ?? null;
+  return {
+    nombre: `Padrón ${MESES[m - 1]} ${y}`,
+    fecha: `${String(d).padStart(2, "0")}/${String(m).padStart(2, "0")}/${y}`,
+    cartera,
+  };
+}
+
 /** Días hábiles desde hoy (inclusive) hasta el cierre (inclusive), sin fines de semana ni feriados. */
 export function diasHabilesHasta(fin: string | null | undefined): number | null {
   if (!fin) return null;
@@ -95,9 +110,13 @@ export type Indicador = {
   avance: number | null;
   /** Lo que falta para la meta: cuentas o pesos. null = sin datos. */
   falta: number | null;
+  /** Lo que falta para llegar al 90% de la meta (zona premio). 0 = ya está. */
+  faltaPremio: number | null;
   unidad: "cuentas" | "$";
   estado: Estado;
 };
+
+export const ZONA_PREMIO = 0.9;
 
 /** Indicadores «Cómo vamos» con las mismas fórmulas del Excel. */
 export function indicadores(t: Fila | null, c: Config | null): Indicador[] {
@@ -109,18 +128,20 @@ export function indicadores(t: Fila | null, c: Config | null): Indicador[] {
       clave, nombre, objetivo: obj, vamos, unidad: "cuentas",
       avance: ratio(vamos, obj),
       falta: padron ? Math.max(0, Math.ceil(padron * obj - actual)) : null,
+      faltaPremio: padron ? Math.max(0, Math.ceil(padron * obj * ZONA_PREMIO - actual)) : null,
       estado: estado(vamos, obj),
     };
   };
   const cob = c.pct_cobranza;
   const faltaCob = c.cobrado != null && cob ? Math.max(0, (c.cobrado * c.obj_cobranza) / cob - c.cobrado) : null;
+  const premioCob = c.cobrado != null && cob ? Math.max(0, (c.cobrado * c.obj_cobranza * ZONA_PREMIO) / cob - c.cobrado) : null;
   return [
     cuentas("contacto", "Contacto positivo", c.obj_contacto, t?.positivos ?? 0),
     cuentas("pp", "Cuentas con PP activo", c.obj_pp, t?.planes ?? 0),
     cuentas("pagos", "Cuentas con pagos", c.obj_pagos, t?.pagos ?? 0),
     {
       clave: "cobranza", nombre: "Cobranza sobre el padrón", objetivo: c.obj_cobranza, vamos: cob, unidad: "$",
-      avance: ratio(cob, c.obj_cobranza), falta: faltaCob, estado: estado(cob, c.obj_cobranza),
+      avance: ratio(cob, c.obj_cobranza), falta: faltaCob, faltaPremio: premioCob, estado: estado(cob, c.obj_cobranza),
     },
   ];
 }

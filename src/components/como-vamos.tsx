@@ -1,13 +1,14 @@
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, CalendarClock, CheckCircle2, Medal, Target, Users } from "lucide-react";
+import { ArrowRight, CalendarClock, CheckCircle2, ClipboardList, Flame, Medal, Sparkles, Target, Trophy, Users } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import {
   diasHabilesHasta,
   indicadores,
   num,
+  padronInfo,
   pct,
   pesos,
   tableroQuery,
@@ -15,12 +16,17 @@ import {
   type Estado,
   type Fila,
   type Indicador,
+  ZONA_PREMIO,
 } from "@/lib/tablero";
 
+/** $ abreviado para que entre en la tarjeta: $ 207,9 M */
+const pesosCorto = (v: number) =>
+  v >= 1_000_000 ? `$ ${(v / 1_000_000).toLocaleString("es-AR", { maximumFractionDigits: 1 })} M` : pesos(v);
+
 const TONO: Record<Estado, { ring: string; text: string; chip: string; bar: string; label: string }> = {
-  ok: { ring: "stroke-emerald-500", text: "text-emerald-600", chip: "bg-emerald-500/10 text-emerald-700", bar: "bg-emerald-500", label: "Meta cumplida" },
-  cerca: { ring: "stroke-amber-500", text: "text-amber-600", chip: "bg-amber-500/10 text-amber-700", bar: "bg-amber-500", label: "Muy cerca" },
-  bajo: { ring: "stroke-rose-500", text: "text-rose-600", chip: "bg-rose-500/10 text-rose-700", bar: "bg-rose-500", label: "En camino" },
+  ok: { ring: "stroke-emerald-500", text: "text-emerald-600", chip: "bg-emerald-500/10 text-emerald-700", bar: "bg-gradient-to-r from-emerald-400 to-emerald-600", label: "Meta cumplida" },
+  cerca: { ring: "stroke-amber-500", text: "text-amber-600", chip: "bg-amber-500/10 text-amber-700", bar: "bg-gradient-to-r from-amber-400 to-amber-500", label: "Zona premio" },
+  bajo: { ring: "stroke-sky-500", text: "text-sky-700", chip: "bg-sky-500/10 text-sky-700", bar: "bg-gradient-to-r from-sky-400 to-sky-600", label: "En camino" },
   sin: { ring: "stroke-muted-foreground/30", text: "text-muted-foreground", chip: "bg-secondary text-muted-foreground", bar: "bg-muted-foreground/30", label: "Sin datos" },
 };
 
@@ -60,6 +66,14 @@ function Anillo({ avance, estado, size = 112 }: { avance: number | null; estado:
           strokeDasharray={c}
           strokeDashoffset={c * (1 - shown)}
         />
+        {/* Marca de zona premio (90% de la meta) */}
+        <circle
+          cx={50 + r * Math.cos(2 * Math.PI * ZONA_PREMIO)}
+          cy={50 + r * Math.sin(2 * Math.PI * ZONA_PREMIO)}
+          r="3.2"
+          className="fill-gold stroke-card"
+          strokeWidth="1.5"
+        />
       </svg>
       <div className="absolute inset-0 grid place-content-center text-center">
         <span className="font-display text-2xl font-bold leading-none tabular-nums">
@@ -78,7 +92,7 @@ function Tarjeta({ i, dias, equipos }: { i: Indicador; dias: number | null; equi
   const porEquipo = porDia && equipos ? porDia / equipos : null;
   const t = TONO[i.estado];
   return (
-    <article className="surface surface-lift flex flex-col gap-4 p-5">
+    <article className={cn("surface surface-lift flex flex-col gap-4 p-5", i.estado === "ok" && "ring-2 ring-emerald-400/40")}>
       <div className="flex items-start justify-between gap-2">
         <h3 className="font-semibold leading-tight">{i.nombre}</h3>
         <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium", t.chip)}>{t.label}</span>
@@ -95,21 +109,38 @@ function Tarjeta({ i, dias, equipos }: { i: Indicador; dias: number | null; equi
           ) : (
             <>
               <p className="text-xs uppercase tracking-wide text-muted-foreground">Faltan</p>
-              <p className="font-display text-3xl font-bold leading-tight tabular-nums">
-                {i.unidad === "$" ? pesos(falta) : num(Math.round(falta))}
+              <p className={cn("whitespace-nowrap font-display font-bold leading-tight tabular-nums", i.unidad === "$" ? "text-2xl" : "text-3xl")}>
+                {i.unidad === "$" ? pesosCorto(falta) : num(Math.round(falta))}
               </p>
               {i.unidad === "cuentas" && <p className="text-xs text-muted-foreground">cuentas</p>}
             </>
           )}
         </div>
       </div>
+      {!cumplido && i.faltaPremio != null && (
+        <p className="flex items-center gap-1.5 text-sm">
+          {i.faltaPremio > 0 ? (
+            <>
+              <Target className="size-4 shrink-0 text-gold" aria-hidden />
+              <span>
+                A <strong className="tabular-nums">{i.unidad === "$" ? pesosCorto(i.faltaPremio) : num(i.faltaPremio)}</strong> de la zona premio
+              </span>
+            </>
+          ) : (
+            <>
+              <Flame className="size-4 shrink-0 text-amber-500" aria-hidden />
+              <span className="font-medium text-amber-700">¡En zona premio! A cerrar el 100%</span>
+            </>
+          )}
+        </p>
+      )}
       {porDia != null && !cumplido && (
         <p className="rounded-lg bg-secondary/70 px-3 py-2 text-sm">
-          Entre todos: <strong className="tabular-nums">{i.unidad === "$" ? pesos(porDia) : num(Math.ceil(porDia))}</strong> por día
+          Entre todos: <strong className="tabular-nums">{i.unidad === "$" ? pesosCorto(porDia) : num(Math.ceil(porDia))}</strong> por día
           {porEquipo != null && (
             <>
               {" · "}
-              <strong className="tabular-nums">{i.unidad === "$" ? pesos(porEquipo) : num(Math.ceil(porEquipo))}</strong> por equipo
+              <strong className="tabular-nums">{i.unidad === "$" ? pesosCorto(porEquipo) : num(Math.ceil(porEquipo))}</strong> por equipo
             </>
           )}
         </p>
@@ -122,7 +153,13 @@ function Tarjeta({ i, dias, equipos }: { i: Indicador; dias: number | null; equi
   );
 }
 
+const avanceMedio = (f: Fila, c: Config) => {
+  const xs = indicadores(f, c).filter((i) => i.unidad === "cuentas").map((i) => Math.min(1, i.avance ?? 0));
+  return xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0;
+};
+
 function Equipos({ equipos, config, dias }: { equipos: Fila[]; config: Config; dias: number | null }) {
+  const cabeza = equipos.length > 1 ? [...equipos].sort((a, b) => avanceMedio(b, config) - avanceMedio(a, config))[0]?.nombre : null;
   const [listo, setListo] = useState(false);
   useEffect(() => {
     const t = requestAnimationFrame(() => setListo(true));
@@ -142,8 +179,14 @@ function Equipos({ equipos, config, dias }: { equipos: Fila[]; config: Config; d
         {equipos.map((e) => {
           const objs = indicadores(e, config).filter((i) => i.unidad === "cuentas");
           const listos = objs.filter((i) => i.falta === 0).length;
+          const lider = e.nombre === cabeza;
           return (
-            <article key={e.nombre} className="surface surface-lift p-5">
+            <article key={e.nombre} className={cn("surface surface-lift relative p-5", lider && "ring-2 ring-gold/50")}>
+              {lider && (
+                <span className="absolute -top-3 left-5 inline-flex items-center gap-1 rounded-full bg-gold px-2.5 py-0.5 text-[11px] font-semibold text-ink shadow">
+                  <Trophy className="size-3" aria-hidden /> Va a la cabeza
+                </span>
+              )}
               <div className="flex items-baseline justify-between gap-2">
                 <h4 className="font-display text-2xl font-bold">{e.nombre}</h4>
                 <span className="text-xs text-muted-foreground">{num(e.padron)} cuentas</span>
@@ -201,12 +244,39 @@ export function ComoVamos({ compact = false }: { compact?: boolean }) {
   const dias = diasHabilesHasta(c?.fin_periodo);
   const nEquipos = data?.equipos.length ?? 0;
   const logrados = items.filter((i) => i.falta === 0).length;
+  const padron = padronInfo(c?.padron, data?.carga?.file_name);
+  const conDatos = items.filter((i) => i.avance != null);
+  const general = conDatos.length ? conDatos.reduce((a, i) => a + Math.min(1, i.avance ?? 0), 0) / conDatos.length : null;
+  const generalAnim = useCountUp(general ?? 0, 1200);
+  const mensaje = (() => {
+    if (!items.length || general == null) return null;
+    if (logrados === items.length) return "¡Todas las metas cumplidas! Ahora a sostenerlo 🏆";
+    const cerca = items
+      .filter((i) => i.unidad === "cuentas" && (i.faltaPremio ?? 0) > 0)
+      .sort((a, b) => (a.faltaPremio ?? 0) - (b.faltaPremio ?? 0))[0];
+    if (cerca) return `Estamos a ${num(cerca.faltaPremio!)} ${cerca.clave === "contacto" ? "contactos positivos" : cerca.clave === "pp" ? "planes de pago" : "cuentas con pago"} de la zona premio. ¡Entre todos se puede! 💪`;
+    return "¡Estamos en zona premio! Cada gestión suma para llegar al 100% 🔥";
+  })();
 
   return (
     <div className="space-y-5">
       <section className="ink-panel relative overflow-hidden p-6 md:p-8">
         <div className="relative flex flex-wrap items-end justify-between gap-5">
           <div>
+            {padron && (
+              <p className="mb-4 inline-flex flex-wrap items-center gap-x-2 gap-y-1 rounded-full border border-gold/40 bg-gold/10 px-3.5 py-1.5 text-xs font-medium text-gold-soft">
+                <ClipboardList className="size-3.5" aria-hidden />
+                <span className="font-semibold">{padron.nombre}</span>
+                <span className="text-ink-foreground/50">·</span>
+                <span>del {padron.fecha}</span>
+                {padron.cartera && (
+                  <>
+                    <span className="text-ink-foreground/50">·</span>
+                    <span>Cartera {padron.cartera}</span>
+                  </>
+                )}
+              </p>
+            )}
             <p className="eyebrow">Objetivos del equipo · {c?.periodo ?? "N1"}</p>
             <h2 className="mt-2 flex items-center gap-2 font-display text-3xl md:text-4xl">
               <Target className="size-7 text-gold" aria-hidden /> Cómo vamos
@@ -248,6 +318,28 @@ export function ComoVamos({ compact = false }: { compact?: boolean }) {
             )}
           </div>
         </div>
+        {general != null && (
+          <div className="relative mt-7">
+            <div className="flex items-baseline justify-between gap-3">
+              <p className="flex items-center gap-2 text-sm font-medium">
+                <Sparkles className="size-4 text-gold" aria-hidden /> Avance general hacia las metas
+              </p>
+              <p className="font-display text-2xl font-bold tabular-nums text-gold-soft">{Math.round(generalAnim * 100)}%</p>
+            </div>
+            <div className="relative mt-2 h-3 rounded-full bg-ink-foreground/10">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-gold/70 via-gold to-gold-soft shadow-[0_0_18px] shadow-gold/40"
+                style={{ width: `${Math.min(100, generalAnim * 100)}%` }}
+              />
+              <span className="absolute -top-1 bottom-[-4px] w-px bg-ink-foreground/50" style={{ left: `${ZONA_PREMIO * 100}%` }} aria-hidden />
+            </div>
+            <div className="relative mt-1 h-4 text-[11px] text-ink-foreground/60">
+              <span className="absolute -translate-x-1/2" style={{ left: `${ZONA_PREMIO * 100}%` }}>Zona premio</span>
+              <span className="absolute right-0">Meta</span>
+            </div>
+            {mensaje && <p className="mt-3 text-base font-medium md:text-lg">{mensaje}</p>}
+          </div>
+        )}
       </section>
 
       <div className="stagger-children grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
