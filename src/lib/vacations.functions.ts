@@ -36,38 +36,47 @@ function parseDate(s: string, fallbackYear?: number): { iso: string; y: number }
   return { iso: `${y}-${pad(mo)}-${pad(d)}`, y };
 }
 
+type Periodo = { person_name: string; team: string | null; days: number | null; start_date: string; end_date: string; status: string; note: string | null; source: string };
+
+/** Lee la planilla y arma un período por cada rango. Acepta «a - b», «a- b» y fechas sin año. */
+async function leerPlanilla(): Promise<{ out: Periodo[]; pending: number }> {
+  const res = await fetch(CSV_URL, { redirect: "follow" });
+  const text = res.ok ? await res.text() : "";
+  if (!res.ok || text.trimStart().startsWith("<")) {
+    throw new Error("No se pudo leer la planilla de vacaciones. Revisá que esté compartida con el enlace.");
+  }
+  const rows = parseCsv(text).slice(1);
+  const out: Periodo[] = [];
+  let pending = 0;
+  const partes = (v: string | undefined) => (v ?? "").split(/\s*-\s*/).map((x) => x.trim()).filter(Boolean);
+  for (const r of rows) {
+    const name = (r[0] ?? "").replace(/\s+/g, " ").trim();
+    if (!name) continue;
+    const team = (r[1] ?? "").trim() || null;
+    const days = parseInt(r[2] ?? "") || null;
+    const starts = partes(r[3]);
+    const ends = partes(r[4]);
+    const estado = (r[5] ?? "").trim();
+    const status = /confirm|aprob/i.test(estado) ? "aprobada" : "solicitada";
+    const note = [/confirm|aprob/i.test(estado) ? "" : estado, r[6]].map((x) => (x ?? "").trim()).filter(Boolean).join(" · ") || null;
+    if (!starts.length) { pending++; continue; }
+    starts.forEach((s, i) => {
+      const endRaw = ends[i] ?? ends[0] ?? s;
+      const e = parseDate(endRaw);
+      const st = parseDate(s, e?.y);
+      if (!st || !e) return;
+      out.push({ person_name: name, team, days, start_date: st.iso, end_date: e.iso < st.iso ? st.iso : e.iso, status, note, source: "drive" });
+    });
+  }
+  return { out, pending };
+}
+
 export const syncVacationsFromDrive = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const { data: ok } = await context.supabase.rpc("can_edit", { _user_id: context.userId });
     if (!ok) throw new Error("Solo Admin o Seniors pueden sincronizar.");
-    const res = await fetch(CSV_URL, { redirect: "follow" });
-    const text = res.ok ? await res.text() : "";
-    if (!res.ok || text.trimStart().startsWith("<")) {
-      throw new Error("No se pudo leer la planilla de vacaciones. Revisá que esté compartida con el enlace.");
-    }
-    const rows = parseCsv(text).slice(1);
-
-    const out: Array<{ person_name: string; team: string | null; days: number | null; start_date: string; end_date: string; status: string; note: string | null; source: string }> = [];
-    let pending = 0;
-    for (const r of rows) {
-      const name = (r[0] ?? "").replace(/\s+/g, " ").trim();
-      if (!name) continue;
-      const team = (r[1] ?? "").trim() || null;
-      const days = parseInt(r[2] ?? "") || null;
-      const starts = (r[3] ?? "").split(" - ").map((x) => x.trim()).filter(Boolean);
-      const ends = (r[4] ?? "").split(" - ").map((x) => x.trim()).filter(Boolean);
-      const note = [r[5], r[6]].map((x) => (x ?? "").trim()).filter(Boolean).join(" · ") || null;
-      if (!starts.length) { pending++; continue; }
-      starts.forEach((s, i) => {
-        const endRaw = ends[i] ?? ends[0] ?? s;
-        const e = parseDate(endRaw);
-        const st = parseDate(s, e?.y);
-        if (!st || !e) return;
-        out.push({ person_name: name, team, days, start_date: st.iso, end_date: e.iso < st.iso ? st.iso : e.iso, status: "solicitada", note, source: "drive" });
-      });
-    }
-
+    const { out, pending } = await leerPlanilla();
     const del = await context.supabase.from("vacations").delete().eq("source", "drive");
     if (del.error) throw new Error(del.error.message);
     if (out.length) {
@@ -75,4 +84,14 @@ export const syncVacationsFromDrive = createServerFn({ method: "POST" })
       if (error) throw new Error(error.message);
     }
     return { loaded: out.length, pending };
+  });
+
+/** Vacaciones leídas en vivo de la planilla, para el aviso de Novedades (todo el equipo). */
+export const vacacionesEnVivo = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { data: miembro } = await context.supabase.rpc("is_firm_member");
+    if (!miembro) throw new Error("No autorizado");
+    const { out } = await leerPlanilla();
+    return out.map(({ person_name, team, start_date, end_date, status }) => ({ person_name, team, start_date, end_date, status }));
   });

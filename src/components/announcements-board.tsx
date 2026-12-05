@@ -8,6 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { canEdit, myRolesQuery } from "@/lib/roles";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { VacacionesAviso } from "@/components/vacaciones-aviso";
 
 const EMOJIS = ["👍", "❤️", "🎉", "👏"];
 
@@ -149,6 +150,9 @@ export function AnnouncementsBoard() {
           </div>
         </div>
       )}
+      <div className="mt-4">
+        <VacacionesAviso />
+      </div>
       <ul className="mt-4 space-y-3">
         {items.length === 0 && <li className="text-sm text-muted-foreground">No hay avisos por ahora.</li>}
         {items.map((a) => {

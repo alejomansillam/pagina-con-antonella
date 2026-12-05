@@ -31,7 +31,6 @@ import { BirthdayPanel } from "@/components/birthday-panel";
 import { PADRONES } from "@/components/brand";
 import { collectBirthdays, fichaQuery, staffDirectoryQuery, upcomingBirthdays } from "@/lib/staff";
 import { OnboardingPath } from "@/components/onboarding-path";
-import { TeamGoals } from "@/components/team-goals";
 import { ComoVamos } from "@/components/como-vamos";
 import { BankAccounts } from "@/components/bank-accounts";
 import { OfficialLines } from "@/components/official-lines";
@@ -207,8 +206,6 @@ function Dashboard() {
           Ver manual y criterios de carga <ArrowRight className="size-4" aria-hidden />
         </Link>
       </section>
-
-      <TeamGoals />
 
       <div className="grid gap-6 lg:grid-cols-[2fr_1fr]">
         <KudosWall />
