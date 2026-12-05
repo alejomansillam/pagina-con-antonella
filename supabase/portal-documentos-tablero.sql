@@ -319,7 +319,81 @@ WHERE name ILIKE '%1142%' AND coalesce(leader, '') = '';
 
 
 -- ---------------------------------------------------------------------
--- 9. Verificación (debería listar todo en "ok")
+-- 9. Fichas del equipo (Agenda): una sola ficha por persona
+--    Une las fichas repetidas (mismo usuario de GM, o mismo nombre sin
+--    importar tildes, mayúsculas ni el orden nombre/apellido) y deja un
+--    candado para que no se vuelvan a duplicar.
+--    Se conserva la ficha vinculada a un usuario (o la más completa) y se
+--    le pasan los datos que le falten de las repetidas.
+-- ---------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.norm_nombre(_t text)
+RETURNS text LANGUAGE sql IMMUTABLE AS $$
+  SELECT array_to_string(ARRAY(
+    SELECT w FROM unnest(string_to_array(
+      trim(regexp_replace(lower(translate(coalesce(_t, ''), 'áéíóúÁÉÍÓÚàèìòùäëïöüÄËÏÖÜñÑ.', 'aeiouaeiouaeiouaeiouaeiounn ')), '\s+', ' ', 'g')), ' ')) AS w
+    WHERE w <> '' ORDER BY w), ' ')
+$$;
+
+DO $$
+DECLARE
+  g record;
+  keep uuid;
+  unidas integer := 0;
+BEGIN
+  FOR g IN
+    SELECT clave, array_agg(id ORDER BY (user_id IS NOT NULL) DESC,
+             ((gm_username IS NOT NULL)::int + (whatsapp IS NOT NULL)::int + (internal_email IS NOT NULL)::int
+              + (microsip_ext IS NOT NULL)::int + (birth_day IS NOT NULL)::int) DESC,
+             position, created_at) AS ids
+    FROM (
+      SELECT id, user_id, gm_username, whatsapp, internal_email, microsip_ext, birth_day, position, created_at,
+             unnest(ARRAY['gm:' || nullif(lower(trim(gm_username)), ''), 'n:' || public.norm_nombre(full_name)]) AS clave
+      FROM public.staff_directory
+    ) x
+    WHERE clave IS NOT NULL
+    GROUP BY clave
+    HAVING count(*) > 1
+  LOOP
+    keep := g.ids[1];
+    -- puede que alguna ya se haya unido en una vuelta anterior del bucle
+    IF NOT EXISTS (SELECT 1 FROM public.staff_directory WHERE id = keep) THEN CONTINUE; END IF;
+    UPDATE public.staff_directory k SET
+      user_id        = coalesce(k.user_id, d.user_id),
+      nickname       = coalesce(k.nickname, d.nickname),
+      gm_username    = coalesce(k.gm_username, d.gm_username),
+      microsip_ext   = coalesce(k.microsip_ext, d.microsip_ext),
+      whatsapp       = coalesce(k.whatsapp, d.whatsapp),
+      whatsapp_alt   = coalesce(k.whatsapp_alt, d.whatsapp_alt),
+      internal_email = coalesce(k.internal_email, d.internal_email),
+      role_title     = coalesce(k.role_title, d.role_title),
+      team           = coalesce(k.team, d.team),
+      birth_day      = coalesce(k.birth_day, d.birth_day),
+      birth_month    = coalesce(k.birth_month, d.birth_month)
+    FROM (
+      SELECT (array_agg(user_id) FILTER (WHERE user_id IS NOT NULL))[1] AS user_id,
+             max(nickname) AS nickname, max(gm_username) AS gm_username, max(microsip_ext) AS microsip_ext,
+             max(whatsapp) AS whatsapp, max(whatsapp_alt) AS whatsapp_alt, max(internal_email) AS internal_email,
+             max(role_title) AS role_title, max(team) AS team, max(birth_day) AS birth_day, max(birth_month) AS birth_month
+      FROM public.staff_directory WHERE id = ANY (g.ids) AND id <> keep
+    ) d
+    WHERE k.id = keep;
+    DELETE FROM public.staff_directory WHERE id = ANY (g.ids) AND id <> keep;
+    unidas := unidas + 1;
+  END LOOP;
+  RAISE NOTICE 'Fichas repetidas unidas: %', unidas;
+END $$;
+
+-- Candado: no se puede cargar dos veces la misma persona ni el mismo usuario de GM
+CREATE UNIQUE INDEX IF NOT EXISTS staff_directory_persona_unica
+  ON public.staff_directory (public.norm_nombre(full_name));
+CREATE UNIQUE INDEX IF NOT EXISTS staff_directory_gm_unico
+  ON public.staff_directory (lower(trim(gm_username))) WHERE nullif(trim(gm_username), '') IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS staff_directory_usuario_unico
+  ON public.staff_directory (user_id) WHERE user_id IS NOT NULL;
+
+
+-- ---------------------------------------------------------------------
+-- 10. Verificación (debería listar todo en "ok")
 -- ---------------------------------------------------------------------
 SELECT x.objeto, CASE WHEN x.existe THEN 'ok' ELSE 'FALTA' END AS estado
 FROM (VALUES
@@ -332,5 +406,6 @@ FROM (VALUES
   ('función import_tablero',        to_regprocedure('public.import_tablero(text,jsonb,boolean,boolean,text,integer,date)') IS NOT NULL),
   ('función tablero_resumen',       to_regprocedure('public.tablero_resumen()') IS NOT NULL),
   ('equipo 111 (Rocío López)',      EXISTS (SELECT 1 FROM public.teams WHERE name = '111')),
+  ('fichas sin repetir',            NOT EXISTS (SELECT 1 FROM public.staff_directory GROUP BY public.norm_nombre(full_name) HAVING count(*) > 1)),
   ('firmas y logos cargados (5)',   (SELECT count(*) FROM public.document_assets) >= 5)
 ) AS x(objeto, existe);

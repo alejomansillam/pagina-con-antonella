@@ -138,6 +138,18 @@ export type Birthday = {
   whatsapp?: string | null;
 };
 
+/** Mismo criterio que la base: sin tildes, sin mayúsculas y sin importar el orden nombre/apellido. */
+export const normNombre = (t: string | null | undefined) =>
+  (t ?? "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/\./g, " ")
+    .split(/\s+/)
+    .filter(Boolean)
+    .sort()
+    .join(" ");
+
 export function collectBirthdays(staff: StaffEntry[], extra: Ficha | null): Birthday[] {
   const list: Birthday[] = staff
     .filter((s) => s.birth_day && s.birth_month)
@@ -150,7 +162,15 @@ export function collectBirthdays(staff: StaffEntry[], extra: Ficha | null): Birt
       whatsapp: s.whatsapp ?? s.whatsapp_alt,
     }));
 
-  if (extra?.birth_day && extra.birth_month && !list.some((b) => b.name === extra.full_name)) {
+  const yaEsta =
+    !!extra &&
+    staff.some(
+      (s) =>
+        s.user_id === extra.id ||
+        (!!s.gm_username && !!extra.gm_username && s.gm_username.toLowerCase() === extra.gm_username.toLowerCase()) ||
+        normNombre(s.full_name) === normNombre(extra.full_name),
+    );
+  if (extra?.birth_day && extra.birth_month && !yaEsta) {
     list.push({
       id: extra.id,
       name: extra.full_name || "Mi ficha",
