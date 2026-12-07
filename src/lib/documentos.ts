@@ -1,4 +1,4 @@
-// Documentos oficiales: Libre de deuda (Naranja X), Constancia de deuda y Discriminación.
+// Documentos oficiales: Libre deuda y Certificación de deuda (modelos Naranja X, dic 2026) y Discriminación.
 // Textos, cálculos y diseño del PDF portados de las versiones oficiales en HTML.
 import { jsPDF } from "jspdf";
 
@@ -31,41 +31,53 @@ export const fechaLarga = (d: Date) => `${d.getDate()} de ${MESES[d.getMonth()]}
 
 export const normalizarDni = (v: unknown) => String(v ?? "").replace(/\D/g, "").replace(/^0+/, "");
 
-export function numALetras(n: number): string {
-  if (n === 0) return "cero";
-  if (n < 0) return "menos " + numALetras(-n);
-  const u = ["", "uno", "dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho", "nueve", "diez", "once", "doce", "trece", "catorce", "quince", "dieciseis", "diecisiete", "dieciocho", "diecinueve"];
-  const d = ["", "", "veinte", "treinta", "cuarenta", "cincuenta", "sesenta", "setenta", "ochenta", "noventa"];
-  const c = ["", "cien", "doscientos", "trescientos", "cuatrocientos", "quinientos", "seiscientos", "setecientos", "ochocientos", "novecientos"];
-  if (n < 20) return u[n]!;
-  if (n < 100) {
-    const r = n % 10;
-    return r === 0 ? d[Math.floor(n / 10)]! : `${d[Math.floor(n / 10)]} y ${u[r]}`;
-  }
+const UNIDADES = ["", "uno", "dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho", "nueve", "diez", "once", "doce", "trece", "catorce", "quince", "dieciséis", "diecisiete", "dieciocho", "diecinueve", "veinte", "veintiuno", "veintidós", "veintitrés", "veinticuatro", "veinticinco", "veintiséis", "veintisiete", "veintiocho", "veintinueve"];
+const DECENAS = ["", "", "", "treinta", "cuarenta", "cincuenta", "sesenta", "setenta", "ochenta", "noventa"];
+const CENTENAS = ["", "ciento", "doscientos", "trescientos", "cuatrocientos", "quinientos", "seiscientos", "setecientos", "ochocientos", "novecientos"];
+
+/** 0–999. `apocope` = antes de "mil"/"millones" ("un", "veintiún", "treinta y un"). */
+function centenas(n: number, apocope: boolean): string {
   if (n === 100) return "cien";
-  if (n < 1000) {
-    const r = n % 100;
-    const base = c[Math.floor(n / 100)]!;
-    return r === 0 ? base : `${base} ${numALetras(r)}`;
-  }
-  if (n < 2000) {
-    const r = n % 1000;
-    return r === 0 ? "mil" : `mil ${numALetras(r)}`;
-  }
-  if (n < 1000000) {
-    const r = n % 1000;
-    return `${numALetras(Math.floor(n / 1000))} mil${r === 0 ? "" : " " + numALetras(r)}`;
-  }
-  if (n < 2000000) {
-    const r = n % 1000000;
-    return `un millon${r === 0 ? "" : " " + numALetras(r)}`;
-  }
-  if (n < 1000000000) {
-    const r = n % 1000000;
-    return `${numALetras(Math.floor(n / 1000000))} millones${r === 0 ? "" : " " + numALetras(r)}`;
-  }
-  return n.toString();
+  const c = Math.floor(n / 100), r = n % 100;
+  let resto = "";
+  if (r < 30) resto = UNIDADES[r]!;
+  else resto = DECENAS[Math.floor(r / 10)]! + (r % 10 ? ` y ${UNIDADES[r % 10]}` : "");
+  if (apocope) resto = resto.replace(/veintiuno$/, "veintiún").replace(/uno$/, "un");
+  return [CENTENAS[c], resto].filter(Boolean).join(" ");
 }
+
+/** Entero en letras (minúsculas, con tildes). */
+export function numALetras(num: number): string {
+  const n = Math.floor(Math.abs(num));
+  if (n === 0) return "cero";
+  const millones = Math.floor(n / 1_000_000), miles = Math.floor((n % 1_000_000) / 1000), resto = n % 1000;
+  const partes: string[] = [];
+  if (millones) partes.push(millones === 1 ? "un millón" : `${numALetras(millones).replace(/veintiuno$/, "veintiún").replace(/uno$/, "un")} millones`);
+  if (miles) partes.push(miles === 1 ? "mil" : `${centenas(miles, true)} mil`);
+  if (resto) partes.push(centenas(resto, false));
+  return (num < 0 ? "menos " : "") + partes.join(" ");
+}
+
+/** Importe en letras como en la certificación: "SIETE MILLONES ... CON CUARENTA Y SIETE CENTAVOS". */
+export function montoEnLetras(monto: number): string {
+  const cent = Math.round(monto * 100);
+  const ent = Math.floor(cent / 100), c = cent % 100;
+  return (numALetras(ent) + (c ? ` con ${numALetras(c)} centavos` : "")).toUpperCase();
+}
+
+const MES_CORTO = ["ENE", "FEB", "MAR", "ABR", "MAY", "JUN", "JUL", "AGO", "SEP", "OCT", "NOV", "DIC"];
+/** Fecha del encabezado de los modelos Naranja X: 02/NOV/26. */
+export const fechaCorta = (d: Date) => `${String(d.getDate()).padStart(2, "0")}/${MES_CORTO[d.getMonth()]}/${String(d.getFullYear()).slice(-2)}`;
+
+/** "2/11/2026" → "02/11/2026"; deja igual lo que no sea dd/mm/aaaa. */
+const fechaDDMMAAAA = (s: string) => {
+  const m = s.trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/);
+  if (!m) return s.trim();
+  const y = m[3]!.length === 2 ? `20${m[3]}` : m[3];
+  return `${m[1]!.padStart(2, "0")}/${m[2]!.padStart(2, "0")}/${y}`;
+};
+
+export const fmtImporte = (n: number) => n.toLocaleString("es-AR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 /** Fecha del Excel (texto, fecha o número de serie) en formato dd/mm/aaaa. */
 export function fechaExcel(val: unknown): string {
@@ -98,141 +110,145 @@ export function filaCancelado(r: Record<string, unknown>) {
   };
 }
 
-// ── Libre de deuda (modelo Naranja X) ────────────────────────────────
+// ── Modelos Naranja X (Libre deuda y Certificación de deuda) ─────────
+const NARANJA = { firmante: "Alejandro Lazzuri", cargo: "Gerente de Mora", telefono: "0810-333-6272", web: "www.naranjax.com" };
+
+type Seg = { t: string; b?: boolean };
+const plano = (segs: Seg[]) => segs.map((s) => s.t).join("");
+
+/** Párrafo justificado con tramos en negrita. Devuelve la nueva y. */
+function parrafo(d: jsPDF, segs: Seg[], x: number, y: number, w: number, lh: number, justificar = true): number {
+  const words = segs.flatMap((s) => s.t.split(/\s+/).filter(Boolean).map((t) => ({ t, b: !!s.b })));
+  const ancho = (p: { t: string; b: boolean }) => { d.setFont("helvetica", p.b ? "bold" : "normal"); return d.getTextWidth(p.t); };
+  d.setFont("helvetica", "normal");
+  const sp = d.getTextWidth(" ");
+  const lines: (typeof words)[] = [];
+  let cur: typeof words = [], cw = 0;
+  for (const p of words) {
+    const pw = ancho(p);
+    if (cur.length && cw + sp + pw > w) { lines.push(cur); cur = []; cw = 0; }
+    cw += (cur.length ? sp : 0) + pw;
+    cur.push(p);
+  }
+  if (cur.length) lines.push(cur);
+  lines.forEach((ln, i) => {
+    const total = ln.reduce((a, p) => a + ancho(p), 0);
+    const gap = justificar && i < lines.length - 1 && ln.length > 1 ? (w - total) / (ln.length - 1) : sp;
+    let cx = x;
+    for (const p of ln) {
+      d.setFont("helvetica", p.b ? "bold" : "normal");
+      d.text(p.t, cx, y);
+      cx += d.getTextWidth(p.t) + gap;
+    }
+    y += lh;
+  });
+  d.setFont("helvetica", "normal");
+  return y;
+}
+
+const ML = 30, W = 210, CW = W - ML * 2, FS = 11.5, LH = 6.4;
+
+/** Encabezado (franja, logo, fecha), título, destinatario y pie del modelo Naranja X. */
+function hojaNaranja(d: jsPDF, A: Assets, titulo: string, tituloGrande: boolean, destinatario: string, hoy: Date): number {
+  d.addImage(A.franja, "PNG", 0, 0, W, 3.5);
+  const lp = d.getImageProperties(A.logoNaranja);
+  d.addImage(A.logoNaranja, "PNG", 12, 9, 40, (40 * lp.height) / lp.width);
+  d.setTextColor(40, 40, 40);
+  d.setFont("helvetica", "normal"); d.setFontSize(FS);
+  d.text(fechaCorta(hoy), W - ML, 42, { align: "right" });
+  let y = 56;
+  if (tituloGrande) {
+    d.setFont("helvetica", "bold"); d.setFontSize(19);
+    d.text(titulo, ML, y); y += 11;
+    d.setFontSize(FS);
+  } else {
+    d.text(titulo, ML, y); y += 10;
+  }
+  d.setFont("helvetica", tituloGrande ? "bold" : "normal");
+  d.text(destinatario, ML, y); y += 10;
+  d.setFont("helvetica", "normal");
+  d.text("S________/________D", ML, y);
+  // Pie gris
+  const fy = 274;
+  d.setFillColor(222, 222, 222); d.rect(0, fy, W, 297 - fy, "F");
+  d.setFont("helvetica", "bold"); d.setFontSize(9); d.setTextColor(40, 40, 40);
+  d.text(NARANJA.telefono, 70, fy + 12, { align: "center" });
+  d.text("|", W / 2, fy + 12, { align: "center" });
+  d.text(NARANJA.web, 140, fy + 12, { align: "center" });
+  d.setFont("helvetica", "normal"); d.setFontSize(FS); d.setTextColor(40, 40, 40);
+  return y + 14;
+}
+
+function firmaNaranja(d: jsPDF, A: Assets, y: number) {
+  const fp = d.getImageProperties(A.firmaNaranja);
+  const fH = 24, fW = (fH * fp.width) / fp.height;
+  d.addImage(A.firmaNaranja, "PNG", ML + 6, y, fW, fH);
+  y += fH + 6;
+  d.setFont("helvetica", "normal"); d.setFontSize(FS);
+  d.text(NARANJA.firmante, ML + 6, y);
+  d.text(NARANJA.cargo, ML + 6, y + 6.5);
+}
+
+// ── Libre deuda ──────────────────────────────────────────────────────
 export type Cancelado = { dni: string; tipo_doc: string | null; apellido: string | null; nombre: string | null; padron: string | null; fecha_pago: string | null };
 
-const NARANJA = { firmante: "Alejandro Lazzuri", cargo: "Gerente de Mora", telefono: "0810-333-6272", web: "www.naranjax.com", ciudad: "Cordoba" };
-
-export function textoLibreDeuda(c: Cancelado) {
+function segsLibreDeuda(c: Cancelado): Seg[] {
   const nm = `${c.apellido ?? ""} ${c.nombre ?? ""}`.trim();
-  const dr = `${(c.tipo_doc ?? "").toUpperCase()} ${c.dni}`.trim();
-  const ft = c.fecha_pago && c.fecha_pago !== "s/d" ? ` el dia ${c.fecha_pago}` : "";
-  return `Por medio de la presente informamos que (${dr}) ${nm} pago la totalidad de su deuda con Tarjeta Naranja S.A.U.${ft}.`;
+  const tipo = (c.tipo_doc || "DU").toUpperCase();
+  const fecha = c.fecha_pago && c.fecha_pago !== "s/d" ? ` el día ${fechaDDMMAAAA(c.fecha_pago)}` : "";
+  return [
+    { t: "Por la presente, informamos que " },
+    { t: `${nm} (${tipo} ${c.dni})`, b: true },
+    { t: ` no registra saldo pendiente de pago ya que canceló la deuda que mantenía con Tarjeta Naranja S.A.U. en su totalidad${fecha}.` },
+  ];
 }
+
+export const textoLibreDeuda = (c: Cancelado) => plano(segsLibreDeuda(c));
 
 export async function pdfLibreDeuda(c: Cancelado) {
   const A = await loadAssets();
   const d = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
-  const W = 210, ml = 20, mr = 20, cw = W - ml - mr;
-  d.addImage(A.franja, "PNG", 0, 0, W, 3.5);
-  let y = 8;
-  d.addImage(A.logoNaranja, "PNG", ml, y, 48, 12);
-  y = 26;
-  const hoy = new Date().toLocaleDateString("es-AR", { day: "2-digit", month: "long", year: "numeric" });
-  d.setFont("helvetica", "normal"); d.setFontSize(10); d.setTextColor(80, 80, 80);
-  d.text(`${NARANJA.ciudad}, ${hoy}`, W - mr, y, { align: "right" }); y += 12;
-  d.setFont("helvetica", "bold"); d.setFontSize(22); d.setTextColor(30, 30, 30);
-  d.text("Libre deuda", ml, y); y += 10;
-  d.setFont("helvetica", "normal"); d.setFontSize(11);
-  d.text("A quien corresponda", ml, y); y += 6;
-  d.text("S________/________D", ml, y); y += 12;
-  const ls = d.splitTextToSize(textoLibreDeuda(c), cw) as string[];
-  d.text(ls, ml, y); y += ls.length * 6 + 6;
-  d.text("Enviamos esta constancia para ser presentada ante quien corresponda.", ml, y); y += 6;
-  d.text("Saludos.", ml, y); y += 20;
-  const fW = 38, fH = 18, fX = W - mr - fW;
-  d.addImage(A.firmaNaranja, "PNG", fX, y, fW, fH); y += fH + 2;
-  const fC = fX + fW / 2;
-  d.setFontSize(10); d.setFont("helvetica", "normal");
-  d.text(NARANJA.firmante, fC, y, { align: "center" }); y += 5;
-  d.setFont("helvetica", "bold");
-  d.text(NARANJA.cargo, fC, y, { align: "center" });
-  const fy = 285;
-  d.setFillColor(232, 232, 232); d.rect(0, fy, W, 10, "F");
-  d.setFont("helvetica", "normal"); d.setFontSize(9); d.setTextColor(80, 80, 80);
-  d.text(`${NARANJA.telefono}    |    ${NARANJA.web}`, W / 2, fy + 6, { align: "center" });
+  let y = hojaNaranja(d, A, "Libre deuda", false, "A quien corresponda", new Date());
+  y = parrafo(d, segsLibreDeuda(c), ML, y, CW, LH) + 4;
+  d.text("Se emite esta constancia para ser presentada ante quien corresponda.", ML, y); y += 10;
+  d.text("Saludos.", ML, y); y += 30;
+  firmaNaranja(d, A, y);
   d.save(`LibreDeuda_${c.apellido ?? ""}_${c.nombre ?? ""}.pdf`);
 }
 
-// ── Constancia de deuda (Dr. Gonzalo Mansilla Garzón) ────────────────
-export type ConstanciaData = { nombre: string; dni: string; total: number; cancelatorio: number; hoy: Date; plazo: Date };
+// ── Certificación de deuda ───────────────────────────────────────────
+export type CertificacionData = { nombre: string; dni: string; importe: number; hoy: Date };
+export const VIGENCIA_CERTIFICACION = 7;
 
-export function textosConstancia(c: ConstanciaData) {
-  const totalL = `PESOS ${numALetras(c.total).toUpperCase()}`;
-  const canL = `PESOS ${numALetras(c.cancelatorio).toUpperCase()}`;
-  const totalF = c.total.toLocaleString("es-AR");
-  const canF = c.cancelatorio.toLocaleString("es-AR");
-  const dia = c.hoy.getDate();
+export function textosCertificacion(c: CertificacionData) {
   return {
-    p1: `Por la presente, se deja constancia que el Sr. ${c.nombre} DNI N° ${c.dni} adeuda a NARANJA X (S.A.U), en concepto de capital, intereses, gastos y honorarios, la suma de ${totalL} ($${totalF}) derivada de los consumos generados con Tarjeta Naranja, como asi tambien Tarjeta Naranja VISA, Tarjeta Naranja MASTERCARD y/o Tarjeta Naranja American Express, financiadas por cuenta y orden de Banco Galicia y Buenos Aires S.A.`,
-    p2: `Que a los fines de otorgar la posibilidad de cancelar la referida deuda en un unico pago de ${canL} ($${canF}) NARANJA X (S.A.U) extiende el plazo de gestion extrajudicial y morigera sus pretensiones solo para el caso de que la misma sea cancelada en un solo pago antes del ${fechaLarga(c.plazo)}.`,
-    p3: "Usted debera abonar directamente por transferencia bancaria a la siguiente cuenta, recordando que, una vez hecho el pago, debera enviarnos foto o captura de pantalla del comprobante definitivo completo para poder imputarlo a su cuenta personal.",
-    p4: `Se expide el presente en la ciudad de Cordoba, ${dia === 1 ? "al 1 dia" : `a los ${dia} dias`} del mes de ${MESES[c.hoy.getMonth()]} de ${c.hoy.getFullYear()}, para ser presentado por ante quien corresponda. -`,
-    bank: [["TITULAR:", "Tarjeta Naranja S.A."], ["BANCO:", "Galicia"], ["CUIT:", "  30 68537634 9"], ["CBU:", "  0070076420000010396951"]] as const,
+    p1: [
+      { t: "Le informamos que la deuda que mantiene pendiente de pago al día de la fecha, " },
+      { t: `${c.nombre} (DU ${c.dni})`, b: true },
+      { t: " con Tarjeta Naranja S.A.U. asciende a la suma de pesos, " },
+      { t: `${montoEnLetras(c.importe)} ($${fmtImporte(c.importe)})`, b: true },
+      { t: " la que quedaría saldada con el pago en efectivo de dicho importe." },
+    ] as Seg[],
+    p2: "Este importe deberá ser abonado mediante depósito bancario en la cuenta corriente Nº 10396-9076-5 CBU:0070076420000010396951 a nombre de Tarjeta Naranja S.A. CUIT: 30685376349 del Banco Galicia y Buenos Aires S.A. Una vez que se efectúe la transferencia es necesario que presentes el comprobante al estudio jurídico que está gestionando su deuda.",
+    p3: `Así mismo se informa que se mantendrá dicho importe para la cancelación total de la deuda por un plazo de ${VIGENCIA_CERTIFICACION} días de emitida la presente. Sin otro particular, hacemos propicia la oportunidad para saludarlos con la habitual cordialidad de nuestra empresa.`,
   };
 }
 
-export async function pdfConstancia(c: ConstanciaData) {
+export const textoCertificacion = (c: CertificacionData) => {
+  const T = textosCertificacion(c);
+  return [plano(T.p1), T.p2, T.p3];
+};
+
+export async function pdfCertificacion(c: CertificacionData) {
   const A = await loadAssets();
-  const T = textosConstancia(c);
-  const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
-  const W = 210, ml = 22, mr = 22, cw = W - ml - mr;
-  const NAVY = [59, 68, 116] as const;
-  const FOOTER_LINE = 262, TOP = 58, LIMIT = FOOTER_LINE - 6, SIG_H = 10 + 29 + 3 + 5 + 5;
-  const PRESETS = [{ fs: 11, lh: 6.5, gap: 8, bk: 7 }, { fs: 10.5, lh: 6, gap: 6, bk: 6.2 }, { fs: 10, lh: 5.4, gap: 5, bk: 5.6 }];
-
-  // Simula (draw=false) o dibuja (draw=true); devuelve la cantidad de páginas.
-  const run = (P: (typeof PRESETS)[number], draw: boolean) => {
-    let pages = 1, y = TOP;
-    const frame = () => {
-      doc.addImage(A.logoMG, "JPEG", W - mr - 36, 10, 36, 36);
-      doc.setDrawColor(NAVY[0], NAVY[1], NAVY[2]); doc.setLineWidth(0.8);
-      doc.line(ml, 50, W - mr, 50);
-      doc.line(ml, FOOTER_LINE, W - mr, FOOTER_LINE);
-      doc.setFont("helvetica", "italic"); doc.setFontSize(9); doc.setTextColor(80, 80, 80);
-      doc.text("Duarte Quiros 670 3º Piso Oficinas 5 y 6  -  Cordoba", W / 2, FOOTER_LINE + 5, { align: "center" });
-      doc.text("Telefono: 0351 - 4242424 / 4239257   E-mail: mansilla@mansillayasoc.com.ar", W / 2, FOOTER_LINE + 10, { align: "center" });
-    };
-    const newPage = () => { pages++; y = TOP; if (draw) { doc.addPage(); frame(); } };
-    const setBody = () => { doc.setFont("helvetica", "normal"); doc.setFontSize(P.fs); doc.setTextColor(20, 20, 20); };
-    const linesOf = (t: string) => { setBody(); return doc.splitTextToSize(t, cw) as string[]; };
-    const para = (t: string) => {
-      const L = linesOf(t), h = L.length * P.lh;
-      if (y + h > LIMIT) newPage();
-      if (draw) {
-        setBody();
-        L.forEach((line, i) => {
-          const yy = y + i * P.lh, last = i === L.length - 1, w = line.trim().split(" ");
-          if (last || w.length <= 1) { doc.text(line, ml, yy); return; }
-          const tw = doc.getTextWidth(w.join("")), gap = (cw - tw) / (w.length - 1);
-          let cx = ml;
-          w.forEach((s) => { doc.text(s, cx, yy); cx += doc.getTextWidth(s) + gap; });
-        });
-      }
-      y += h + P.gap;
-    };
-    if (draw) frame();
-    para(T.p1); para(T.p2); para(T.p3);
-    const bh = T.bank.length * P.bk;
-    if (y + bh > LIMIT) newPage();
-    if (draw) {
-      setBody();
-      let by = y;
-      T.bank.forEach(([k, v]) => {
-        const lw = doc.getTextWidth(k);
-        doc.text(k, ml, by);
-        doc.setDrawColor(20, 20, 20); doc.setLineWidth(0.25);
-        doc.line(ml, by + 0.9, ml + lw, by + 0.9);
-        doc.text(v, ml + lw, by); by += P.bk;
-      });
-    }
-    y += bh + P.gap - 2;
-    const h4 = linesOf(T.p4).length * P.lh;
-    if (y + h4 + SIG_H > LIMIT) newPage();
-    para(T.p4);
-    if (draw) {
-      const fy = y - P.gap + 10, fW = 44, fH = 29;
-      doc.addImage(A.firmaMG, "PNG", (W - fW) / 2, fy, fW, fH);
-      doc.setFont("helvetica", "normal"); doc.setFontSize(10.5); doc.setTextColor(20, 20, 20);
-      doc.text("Dr. Gonzalo Mansilla Garzon", W / 2, fy + fH + 3, { align: "center" });
-      doc.text("DNI 21.396.555 por TARJETA NARANJA", W / 2, fy + fH + 8, { align: "center" });
-    }
-    return pages;
-  };
-
-  const chosen = PRESETS.find((P) => run(P, false) === 1) ?? PRESETS[0]!;
-  run(chosen, true);
-  doc.save(`ConstanciaDeuda_${c.nombre}.pdf`);
+  const T = textosCertificacion(c);
+  const d = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+  let y = hojaNaranja(d, A, "Certificación de deuda", true, "Ante quien corresponda", c.hoy);
+  y = parrafo(d, T.p1, ML, y, CW, LH) + 4;
+  y = parrafo(d, [{ t: T.p2 }], ML, y, CW, LH) + 4;
+  y = parrafo(d, [{ t: T.p3 }], ML, y, CW, LH) + 14;
+  firmaNaranja(d, A, y);
+  d.save(`CertificacionDeuda_${c.nombre}.pdf`);
 }
 
 // ── Discriminación de deuda ──────────────────────────────────────────
