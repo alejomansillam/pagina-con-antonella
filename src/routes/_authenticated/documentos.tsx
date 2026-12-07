@@ -11,20 +11,22 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { addBusinessDays } from "@/lib/feriados";
 import {
   COEF,
   discriminar,
-  fechaLarga,
+  fechaCorta,
   filaCancelado,
+  fmtImporte,
   fmtPesos,
+  montoEnLetras,
   normalizarDni,
-  numALetras,
   parsearMonto,
-  pdfConstancia,
+  pdfCertificacion,
   pdfLibreDeuda,
+  textoCertificacion,
   textoEmail,
   textoLibreDeuda,
+  VIGENCIA_CERTIFICACION,
   textoWhatsapp,
   type Cancelado,
 } from "@/lib/documentos";
@@ -36,7 +38,7 @@ export const Route = createFileRoute("/_authenticated/documentos")({
   head: () => ({
     meta: [
       { title: "Documentos — Mansilla Garzón & Asoc." },
-      { name: "description", content: "Libre de deuda, constancia de deuda y discriminación de deuda con los formatos oficiales." },
+      { name: "description", content: "Libre deuda, certificación de deuda y discriminación de deuda con los formatos oficiales." },
     ],
   }),
   validateSearch: z.object({ tab: z.enum(TABS).optional() }),
@@ -53,13 +55,13 @@ function Documentos() {
         <span className="gold-rule mt-3" aria-hidden />
         <h1 className="mt-4 font-display text-4xl">Documentos</h1>
         <p className="mt-2 max-w-2xl text-muted-foreground">
-          Libre de deuda, constancia de deuda y discriminación con los formatos oficiales. Buscá por DNI y los datos se completan solos.
+          Libre deuda, certificación de deuda y discriminación con los formatos oficiales. Buscá por DNI y los datos se completan solos.
         </p>
       </header>
       <Tabs value={tab} onValueChange={(v) => navigate({ search: { tab: v as (typeof TABS)[number] }, replace: true })}>
         <TabsList className="h-auto flex-wrap">
           <TabsTrigger value="libre">Libre de deuda</TabsTrigger>
-          <TabsTrigger value="constancia">Constancia de deuda</TabsTrigger>
+          <TabsTrigger value="constancia">Certificación de deuda</TabsTrigger>
           <TabsTrigger value="discriminacion">Discriminación de deuda</TabsTrigger>
         </TabsList>
         <TabsContent value="libre" className="mt-6"><LibreDeuda /></TabsContent>
@@ -288,33 +290,21 @@ function BaseCancelados({ base }: { base: Awaited<ReturnType<typeof importQuery.
   );
 }
 
-// ── Constancia de deuda ──────────────────────────────────────────────
-const feriadosQuery = {
-  queryKey: ["calendar-feriados"] as const,
-  queryFn: async () => {
-    const { data } = await supabase.from("calendar_events").select("event_date").eq("kind", "feriado");
-    return (data ?? []).map((d) => d.event_date);
-  },
-};
-
-const soloNumeros = (v: string) => Number.parseInt(v.replace(/\D/g, ""), 10) || 0;
-const fmtEntero = (v: string) => { const n = soloNumeros(v); return n ? n.toLocaleString("es-AR") : ""; };
-
+// ── Certificación de deuda ───────────────────────────────────────────
 function Constancia() {
-  const { data: feriados = [] } = useQuery(feriadosQuery);
-  const [f, setF] = useState({ nombre: "", dni: "", total: "", cancelatorio: "" });
-  const [dias, setDias] = useState<10 | 15>(10);
+  const [f, setF] = useState({ nombre: "", dni: "", importe: "" });
   const [busy, setBusy] = useState(false);
   const hoy = useMemo(() => new Date(), []);
-  const plazo = useMemo(() => addBusinessDays(hoy, dias, feriados), [hoy, dias, feriados]);
-  const total = soloNumeros(f.total), cancelatorio = soloNumeros(f.cancelatorio);
-  const listo = f.nombre.trim() && f.dni && total && cancelatorio;
+  const vence = useMemo(() => new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() + VIGENCIA_CERTIFICACION), [hoy]);
+  const importe = parsearMonto(f.importe);
+  const listo = !!(f.nombre.trim() && f.dni && importe > 0);
+  const datos = { nombre: f.nombre.trim(), dni: f.dni, importe, hoy };
 
   const buscar = async (dni: string) => {
     setBusy(true);
     const p = await buscarEnPadron(dni);
     setBusy(false);
-    setF((v) => ({ ...v, dni, nombre: p?.titular ?? v.nombre, total: p?.saldo ? Math.round(p.saldo).toLocaleString("es-AR") : v.total }));
+    setF((v) => ({ ...v, dni, nombre: p?.titular ?? v.nombre, importe: p?.saldo ? fmtImporte(p.saldo) : v.importe }));
     if (p) toast.success(`Encontrado en padrón ${p.instancia}`);
     else toast.info("No está en los padrones cargados: completá los datos a mano.");
   };
@@ -325,7 +315,7 @@ function Constancia() {
       return;
     }
     try {
-      await pdfConstancia({ nombre: f.nombre.trim(), dni: f.dni, total, cancelatorio, hoy, plazo });
+      await pdfCertificacion(datos);
       toast.success("PDF descargado");
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "No se pudo generar el PDF.");
@@ -346,46 +336,31 @@ function Constancia() {
             <Label htmlFor="cd-dni">DNI</Label>
             <Input id="cd-dni" inputMode="numeric" maxLength={10} value={f.dni} onChange={(e) => setF({ ...f, dni: e.target.value.replace(/\D/g, "") })} placeholder="Ej: 34387285" />
           </div>
-          <div />
-          <MontoInput id="cd-total" label="Monto total de deuda" value={f.total} onChange={(v) => setF({ ...f, total: fmtEntero(v) })} n={total} />
-          <MontoInput id="cd-can" label="Monto cancelatorio ofrecido" value={f.cancelatorio} onChange={(v) => setF({ ...f, cancelatorio: fmtEntero(v) })} n={cancelatorio} />
+          <div className="space-y-2">
+            <Label htmlFor="cd-importe">Importe de la deuda</Label>
+            <Input id="cd-importe" inputMode="decimal" value={f.importe} onChange={(e) => setF({ ...f, importe: e.target.value.replace(/[^\d.,]/g, "") })} placeholder="7.997.585,47" />
+          </div>
+          {importe > 0 && (
+            <p className="text-xs text-gold sm:col-span-2"><strong>${fmtImporte(importe)}</strong> — {montoEnLetras(importe)}</p>
+          )}
         </div>
+        {listo && (
+          <div className="space-y-3 rounded-lg bg-card p-4 text-sm leading-relaxed">
+            {textoCertificacion(datos).map((t) => <p key={t.slice(0, 20)}>{t}</p>)}
+          </div>
+        )}
       </section>
       <section className="surface h-fit space-y-4 p-6">
         <h2 className="font-display text-xl">Fechas del documento</h2>
-        <div className="flex justify-between text-sm"><span className="text-muted-foreground">Fecha de emisión</span><span className="font-medium">{fechaLarga(hoy)}</span></div>
-        <div className="space-y-2">
-          <span className="text-sm text-muted-foreground">Plazo límite</span>
-          <div className="flex gap-2">
-            {([10, 15] as const).map((n) => (
-              <button
-                key={n}
-                onClick={() => setDias(n)}
-                className={cn("flex-1 rounded-lg border px-3 py-2 text-sm transition-colors", dias === n ? "border-primary bg-primary text-primary-foreground" : "border-border hover:bg-secondary")}
-              >
-                {n === 10 ? "10 días hábiles" : "Excepción: 15"}
-              </button>
-            ))}
-          </div>
-          <p className="text-right font-medium">{fechaLarga(plazo)}</p>
-        </div>
+        <div className="flex justify-between text-sm"><span className="text-muted-foreground">Fecha de emisión</span><span className="font-medium">{fechaCorta(hoy)}</span></div>
+        <div className="flex justify-between text-sm"><span className="text-muted-foreground">Importe vigente hasta</span><span className="font-medium">{fechaCorta(vence)}</span></div>
         <Button size="lg" className="w-full" disabled={!listo} onClick={generar}>
           <Download className="size-4" aria-hidden /> Generar PDF
         </Button>
         <p className="text-xs text-muted-foreground">
-          El plazo por defecto es de 10 días hábiles (descuenta fines de semana y feriados del calendario). Usá la excepción de 15 solo cuando corresponda.
+          Modelo oficial Naranja X: el importe se mantiene {VIGENCIA_CERTIFICACION} días desde la emisión, firma Alejandro Lazzuri (Gerente de Mora).
         </p>
       </section>
-    </div>
-  );
-}
-
-function MontoInput({ id, label, value, onChange, n }: { id: string; label: string; value: string; onChange: (v: string) => void; n: number }) {
-  return (
-    <div className="space-y-2">
-      <Label htmlFor={id}>{label}</Label>
-      <Input id={id} inputMode="numeric" value={value} onChange={(e) => onChange(e.target.value)} placeholder="10.460.500" />
-      {n > 0 && <p className="text-xs text-gold"><strong>${n.toLocaleString("es-AR")}</strong> — PESOS {numALetras(n).toUpperCase()}</p>}
     </div>
   );
 }
