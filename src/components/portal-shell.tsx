@@ -23,6 +23,7 @@ import {
   Search,
   Globe,
   Target,
+  GraduationCap,
 } from "lucide-react";
 
 import { supabase } from "@/integrations/supabase/client";
@@ -56,7 +57,8 @@ const GROUPS = [
     label: "Información",
     items: [
       { to: "/informacion", label: "Centro de información", icon: Search, hint: "Criterios, acuerdos, cuentas y preguntas" },
-      { to: "/browse", label: "Capacitación", icon: LibraryBig, hint: "Manuales operativos" },
+      { to: "/capacitacion", label: "Capacitación", icon: GraduationCap, hint: "Guía operativa: padrones, deuda, GM y carga espejo" },
+      { to: "/browse", label: "Manuales", icon: LibraryBig, hint: "Manuales operativos completos" },
       { to: "/institucional", label: "Bienvenida", icon: Sparkles, hint: "Cultura, Día 1 y Quién es Quién" },
       { to: "/saved", label: "Guardados", icon: BookmarkCheck, hint: "Tus marcados" },
     ],

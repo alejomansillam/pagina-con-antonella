@@ -16,6 +16,7 @@ import { Route as AuthenticatedAccesosRouteImport } from './routes/_authenticate
 import { Route as AuthenticatedBrowseRouteImport } from './routes/_authenticated/browse'
 import { Route as AuthenticatedCalculadoraRouteImport } from './routes/_authenticated/calculadora'
 import { Route as AuthenticatedCalendarioRouteImport } from './routes/_authenticated/calendario'
+import { Route as AuthenticatedCapacitacionRouteImport } from './routes/_authenticated/capacitacion'
 import { Route as AuthenticatedComunidadRouteImport } from './routes/_authenticated/comunidad'
 import { Route as AuthenticatedConstanciasRouteImport } from './routes/_authenticated/constancias'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
@@ -74,6 +75,12 @@ const AuthenticatedCalendarioRoute = AuthenticatedCalendarioRouteImport.update({
   path: '/calendario',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedCapacitacionRoute =
+  AuthenticatedCapacitacionRouteImport.update({
+    id: '/capacitacion',
+    path: '/capacitacion',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedComunidadRoute = AuthenticatedComunidadRouteImport.update({
   id: '/comunidad',
   path: '/comunidad',
@@ -199,6 +206,7 @@ export interface FileRoutesByFullPath {
   '/browse': typeof AuthenticatedBrowseRoute
   '/calculadora': typeof AuthenticatedCalculadoraRoute
   '/calendario': typeof AuthenticatedCalendarioRoute
+  '/capacitacion': typeof AuthenticatedCapacitacionRoute
   '/comunidad': typeof AuthenticatedComunidadRoute
   '/constancias': typeof AuthenticatedConstanciasRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
@@ -229,6 +237,7 @@ export interface FileRoutesByTo {
   '/browse': typeof AuthenticatedBrowseRoute
   '/calculadora': typeof AuthenticatedCalculadoraRoute
   '/calendario': typeof AuthenticatedCalendarioRoute
+  '/capacitacion': typeof AuthenticatedCapacitacionRoute
   '/comunidad': typeof AuthenticatedComunidadRoute
   '/constancias': typeof AuthenticatedConstanciasRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
@@ -261,6 +270,7 @@ export interface FileRoutesById {
   '/_authenticated/browse': typeof AuthenticatedBrowseRoute
   '/_authenticated/calculadora': typeof AuthenticatedCalculadoraRoute
   '/_authenticated/calendario': typeof AuthenticatedCalendarioRoute
+  '/_authenticated/capacitacion': typeof AuthenticatedCapacitacionRoute
   '/_authenticated/comunidad': typeof AuthenticatedComunidadRoute
   '/_authenticated/constancias': typeof AuthenticatedConstanciasRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
@@ -293,6 +303,7 @@ export interface FileRouteTypes {
     | '/browse'
     | '/calculadora'
     | '/calendario'
+    | '/capacitacion'
     | '/comunidad'
     | '/constancias'
     | '/dashboard'
@@ -323,6 +334,7 @@ export interface FileRouteTypes {
     | '/browse'
     | '/calculadora'
     | '/calendario'
+    | '/capacitacion'
     | '/comunidad'
     | '/constancias'
     | '/dashboard'
@@ -354,6 +366,7 @@ export interface FileRouteTypes {
     | '/_authenticated/browse'
     | '/_authenticated/calculadora'
     | '/_authenticated/calendario'
+    | '/_authenticated/capacitacion'
     | '/_authenticated/comunidad'
     | '/_authenticated/constancias'
     | '/_authenticated/dashboard'
@@ -433,6 +446,13 @@ declare module '@tanstack/react-router' {
       path: '/calendario'
       fullPath: '/calendario'
       preLoaderRoute: typeof AuthenticatedCalendarioRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/capacitacion': {
+      id: '/_authenticated/capacitacion'
+      path: '/capacitacion'
+      fullPath: '/capacitacion'
+      preLoaderRoute: typeof AuthenticatedCapacitacionRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/comunidad': {
@@ -597,6 +617,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedBrowseRoute: typeof AuthenticatedBrowseRoute
   AuthenticatedCalculadoraRoute: typeof AuthenticatedCalculadoraRoute
   AuthenticatedCalendarioRoute: typeof AuthenticatedCalendarioRoute
+  AuthenticatedCapacitacionRoute: typeof AuthenticatedCapacitacionRoute
   AuthenticatedComunidadRoute: typeof AuthenticatedComunidadRoute
   AuthenticatedConstanciasRoute: typeof AuthenticatedConstanciasRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
@@ -626,6 +647,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedBrowseRoute: AuthenticatedBrowseRoute,
   AuthenticatedCalculadoraRoute: AuthenticatedCalculadoraRoute,
   AuthenticatedCalendarioRoute: AuthenticatedCalendarioRoute,
+  AuthenticatedCapacitacionRoute: AuthenticatedCapacitacionRoute,
   AuthenticatedComunidadRoute: AuthenticatedComunidadRoute,
   AuthenticatedConstanciasRoute: AuthenticatedConstanciasRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,

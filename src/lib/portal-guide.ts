@@ -29,11 +29,11 @@ export const GUIDE_ITEMS = [
   },
   {
     title: "Completá tu capacitación",
-    text: "Consultá los manuales en Capacitación. Al terminar una lectura, seleccioná «Marcar como leído». Usá Guardados para volver a los artículos que necesitás consultar con frecuencia.",
-    location: "Información → Capacitación · Artículo → Marcar como leído / Guardar",
+    text: "Consultá la guía rápida en Capacitación y los manuales completos en Manuales. Al terminar una lectura, seleccioná «Marcar como leído». Usá Guardados para volver a los artículos que necesitás consultar con frecuencia.",
+    location: "Información → Manuales · Artículo → Marcar como leído / Guardar",
     cue: "La marca de verificación indica una lectura completada; el marcador identifica los artículos guardados.",
     to: "/browse",
-    action: "Abrir Capacitación",
+    action: "Abrir Manuales",
   },
   {
     title: "Mantené el contacto con el equipo",
