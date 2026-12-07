@@ -4,9 +4,9 @@ import { Users, Cake, Network, Sparkles } from "lucide-react";
 
 import { KudosWall } from "@/components/kudos-wall";
 import { AnnouncementsBoard } from "@/components/announcements-board";
-import { BirthdayPanel } from "@/components/birthday-panel";
+import { AgendaComunidad } from "@/components/agenda-comunidad";
 import { Gallery } from "@/components/gallery";
-import { collectBirthdays, fichaQuery, staffDirectoryQuery, upcomingBirthdays } from "@/lib/staff";
+import { staffDirectoryQuery } from "@/lib/staff";
 
 export const Route = createFileRoute("/_authenticated/comunidad")({
   head: () => ({
@@ -38,8 +38,6 @@ const TEAM_BLURBS: Record<string, string> = {
 
 function Comunidad() {
   const { data: staff = [] } = useQuery(staffDirectoryQuery);
-  const { data: ficha = null } = useQuery(fichaQuery);
-  const birthdays = upcomingBirthdays(collectBirthdays(staff, ficha));
 
   const groups = new Map<string, typeof staff>();
   for (const s of staff) {
@@ -74,10 +72,9 @@ function Comunidad() {
         </div>
       </section>
 
-      <div className="grid gap-6 lg:grid-cols-[2fr_1fr]">
-        <AnnouncementsBoard />
-        <BirthdayPanel birthdays={birthdays} />
-      </div>
+      <AgendaComunidad />
+
+      <AnnouncementsBoard />
 
       <KudosWall />
 
