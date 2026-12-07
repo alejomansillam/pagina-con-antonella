@@ -1,12 +1,15 @@
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, CalendarClock, CheckCircle2, ClipboardList, Flame, Medal, Sparkles, Target, Trophy, Users } from "lucide-react";
+import { ArrowRight, CalendarClock, CheckCircle2, ClipboardList, Flame, Gauge, Medal, Sparkles, Target, TrendingUp, Users } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import {
+  avanceDesdeAnterior,
   diasHabilesAlCierre,
   finDeMes,
+  historialQuery,
+  ritmoMes,
   indicadores,
   num,
   nombreCartera,
@@ -16,7 +19,9 @@ import {
   tableroQuery,
   type CarteraTablero,
   type Config,
+  type Avance,
   type Estado,
+  type EstadoRitmo,
   type Fila,
   type Indicador,
   tieneObjetivos,
@@ -33,6 +38,25 @@ const TONO: Record<Estado, { ring: string; text: string; chip: string; bar: stri
   bajo: { ring: "stroke-sky-500", text: "text-sky-700", chip: "bg-sky-500/10 text-sky-700", bar: "bg-gradient-to-r from-sky-400 to-sky-600", label: "En camino" },
   sin: { ring: "stroke-muted-foreground/30", text: "text-muted-foreground", chip: "bg-secondary text-muted-foreground", bar: "bg-muted-foreground/30", label: "Sin datos" },
 };
+
+const RITMO: Record<EstadoRitmo, { chip: string; label: string }> = {
+  al_dia: { chip: "bg-emerald-500/10 text-emerald-700", label: "Al día con el ritmo" },
+  cerca: { chip: "bg-amber-500/10 text-amber-700", label: "Cerca del ritmo" },
+  debajo: { chip: "bg-sky-500/10 text-sky-700", label: "Debajo del ritmo" },
+  sin: { chip: "bg-secondary text-muted-foreground", label: "Sin datos" },
+};
+
+const fechaCorta = (iso: string) => new Date(iso + "T12:00").toLocaleDateString("es-AR", { day: "numeric", month: "numeric" });
+
+/** «+45 positivos · +12 planes · +3 con pago», solo lo que subió. */
+function textoAvance(a: Avance) {
+  return [
+    a.positivos && `+${num(a.positivos)} positivos`,
+    a.planes && `+${num(a.planes)} ${a.planes === 1 ? "plan" : "planes"}`,
+    a.pagos && `+${num(a.pagos)} con pago`,
+    !a.positivos && !a.planes && !a.pagos && a.gestionadas && `+${num(a.gestionadas)} gestionadas`,
+  ].filter(Boolean).join(" · ");
+}
 
 /** Sube de 0 al valor final al montar (respeta reduced-motion). */
 function useCountUp(target: number, ms = 900) {
@@ -113,7 +137,9 @@ function Tarjeta({ i, dias, equipos }: { i: Indicador; dias: number | null; equi
     <article className={cn("surface surface-lift flex flex-col gap-4 p-5", i.estado === "ok" && "ring-2 ring-emerald-400/40")}>
       <div className="flex items-start justify-between gap-2">
         <h3 className="font-semibold leading-tight">{i.nombre}</h3>
-        <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium", t.chip)}>{t.label}</span>
+        <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium", cumplido ? t.chip : RITMO[i.ritmo].chip)}>
+          {cumplido ? t.label : RITMO[i.ritmo].label}
+        </span>
       </div>
       <div className="flex items-center gap-4">
         <Anillo avance={i.avance} estado={i.estado} />
@@ -135,6 +161,18 @@ function Tarjeta({ i, dias, equipos }: { i: Indicador; dias: number | null; equi
           )}
         </div>
       </div>
+      {!cumplido && i.faltaRitmo != null && (
+        <p className="flex items-center gap-1.5 text-sm">
+          <Gauge className={cn("size-4 shrink-0", i.ritmo === "al_dia" ? "text-emerald-600" : "text-sky-600")} aria-hidden />
+          {i.faltaRitmo > 0 ? (
+            <span>
+              A <strong className="tabular-nums">{i.unidad === "$" ? pesosCorto(i.faltaRitmo) : num(i.faltaRitmo)}</strong> de ir al ritmo de hoy
+            </span>
+          ) : (
+            <span className="font-medium text-emerald-700">¡Vamos al ritmo del mes! 🙌</span>
+          )}
+        </p>
+      )}
       {!cumplido && i.faltaPremio != null && (
         <p className="flex items-center gap-1.5 text-sm">
           {i.faltaPremio > 0 ? (
@@ -171,13 +209,8 @@ function Tarjeta({ i, dias, equipos }: { i: Indicador; dias: number | null; equi
   );
 }
 
-const avanceMedio = (f: Fila, c: Config) => {
-  const xs = indicadores(f, c).filter((i) => i.unidad === "cuentas").map((i) => Math.min(1, i.avance ?? 0));
-  return xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0;
-};
-
 function Equipos({ equipos, config, dias }: { equipos: Fila[]; config: Config; dias: number | null }) {
-  const cabeza = equipos.length > 1 ? [...equipos].sort((a, b) => avanceMedio(b, config) - avanceMedio(a, config))[0]?.nombre : null;
+  const { data: fotos = [] } = useQuery(historialQuery);
   const [listo, setListo] = useState(false);
   useEffect(() => {
     const t = requestAnimationFrame(() => setListo(true));
@@ -200,12 +233,14 @@ function Equipos({ equipos, config, dias }: { equipos: Fila[]; config: Config; d
           const objs = indicadores(e, config).filter((i) => i.unidad === "cuentas");
           const listos = objs.filter((i) => i.falta === 0).length;
           const conMeta = objs.some((i) => i.objetivo != null);
-          const lider = e.nombre === cabeza;
+          const conRitmo = objs.filter((i) => i.ritmo !== "sin");
+          const alRitmo = conRitmo.length > 0 && conRitmo.every((i) => i.ritmo === "al_dia");
+          const avance = avanceDesdeAnterior(fotos, config.codigo, e.equipo ?? "");
           return (
-            <article key={e.nombre} className={cn("surface surface-lift relative p-5", lider && "ring-2 ring-gold/50")}>
-              {lider && (
-                <span className="absolute -top-3 left-5 inline-flex items-center gap-1 rounded-full bg-gold px-2.5 py-0.5 text-[11px] font-semibold text-ink shadow">
-                  <Trophy className="size-3" aria-hidden /> Va a la cabeza
+            <article key={e.nombre} className={cn("surface surface-lift relative p-5", alRitmo && "ring-2 ring-emerald-400/50")}>
+              {alRitmo && (
+                <span className="absolute -top-3 left-5 inline-flex items-center gap-1 rounded-full bg-emerald-500 px-2.5 py-0.5 text-[11px] font-semibold text-white shadow">
+                  <Gauge className="size-3" aria-hidden /> Al ritmo del mes
                 </span>
               )}
               <div className="flex items-baseline justify-between gap-2">
@@ -215,6 +250,11 @@ function Equipos({ equipos, config, dias }: { equipos: Fila[]; config: Config; d
               <p className="mt-0.5 text-xs text-muted-foreground">
                 {conMeta && `${listos} de ${objs.length} metas logradas · `}avance del padrón {pct(e.gestionadas / (e.padron || 1), 0)}
               </p>
+              {avance && (
+                <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-700">
+                  <TrendingUp className="size-3.5" aria-hidden /> {textoAvance(avance)} desde el {fechaCorta(avance.desde)}
+                </p>
+              )}
               <ul className="mt-4 space-y-4">
                 {objs.map((i) => {
                   const w = Math.min(100, (i.avance ?? 0) * 100);
@@ -242,6 +282,9 @@ function Equipos({ equipos, config, dias }: { equipos: Fila[]; config: Config; d
                           <>
                             Faltan <strong className="text-foreground tabular-nums">{num(i.falta)}</strong>
                             {porDia != null && <> · <strong className="text-foreground tabular-nums">{num(porDia)}</strong> por día</>}
+                            {i.faltaRitmo != null && (i.faltaRitmo > 0
+                              ? <> · a <strong className="text-foreground tabular-nums">{num(i.faltaRitmo)}</strong> del ritmo</>
+                              : <span className="font-medium text-emerald-600"> · al ritmo ✓</span>)}
                           </>
                         ) : i.objetivo == null ? (
                           "Objetivo a definir"
@@ -291,16 +334,32 @@ export function SelectorCartera({ carteras, valor, onChange }: { carteras: Carte
   );
 }
 
-export function ComoVamos({ compact = false, cartera, onCartera }: { compact?: boolean; cartera?: string | undefined; onCartera?: ((c: string) => void) | undefined }) {
+export function ComoVamos({
+  compact = false,
+  cartera,
+  onCartera,
+  defaultCartera,
+}: {
+  compact?: boolean;
+  cartera?: string | undefined;
+  onCartera?: ((c: string) => void) | undefined;
+  /** Cartera que se muestra primero (en Inicio, la del usuario). */
+  defaultCartera?: string | undefined;
+}) {
   const { data: carteras = [], isLoading } = useQuery(tableroQuery);
   const [propia, setPropia] = useState<string | null>(null);
-  const elegida = cartera ?? propia ?? carteras[0]?.config.codigo ?? "";
+  const elegida = cartera ?? propia ?? defaultCartera ?? carteras[0]?.config.codigo ?? "";
   const data = carteras.find((x) => x.config.codigo === elegida) ?? carteras[0];
   const elegir = onCartera ?? setPropia;
   const c = data?.config ?? null;
   const conObjetivos = tieneObjetivos(c);
   const items = indicadores(data?.total ?? null, c);
   const dias = diasHabilesAlCierre();
+  const ritmo = ritmoMes();
+  const { data: fotos = [] } = useQuery(historialQuery);
+  const avance = c ? avanceDesdeAnterior(fotos, c.codigo) : null;
+  const conRitmo = items.filter((i) => i.ritmo !== "sin" && i.unidad === "cuentas");
+  const alRitmo = conRitmo.filter((i) => i.ritmo === "al_dia").length;
   const nEquipos = data?.equipos.length ?? 0;
   const logrados = items.filter((i) => i.falta === 0).length;
   const padron = padronInfo(c?.padron);
@@ -400,13 +459,36 @@ export function ComoVamos({ compact = false, cartera, onCartera }: { compact?: b
                 style={{ width: `${Math.min(100, generalAnim * 100)}%` }}
               />
               <span className="absolute -top-1 bottom-[-4px] w-px bg-ink-foreground/50" style={{ left: `${ZONA_PREMIO * 100}%` }} aria-hidden />
+              {ritmo.fraccion > 0 && ritmo.fraccion < ZONA_PREMIO - 0.08 && (
+                <span className="absolute -top-1.5 bottom-[-6px] w-0.5 rounded bg-emerald-300" style={{ left: `${ritmo.fraccion * 100}%` }} aria-hidden />
+              )}
             </div>
             <div className="relative mt-1 h-4 text-[11px] text-ink-foreground/60">
+              {ritmo.fraccion > 0 && ritmo.fraccion < ZONA_PREMIO - 0.08 && (
+                <span className="absolute -translate-x-1/2 text-emerald-300" style={{ left: `${ritmo.fraccion * 100}%` }}>Hoy</span>
+              )}
               <span className="absolute -translate-x-1/2" style={{ left: `${ZONA_PREMIO * 100}%` }}>Zona premio</span>
               <span className="absolute right-0">Meta</span>
             </div>
             {mensaje && <p className="mt-3 text-base font-medium md:text-lg">{mensaje}</p>}
           </div>
+        )}
+        {conObjetivos && conRitmo.length > 0 && (
+          <p className="relative mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink-foreground/80">
+            <Gauge className="size-4 text-emerald-300" aria-hidden />
+            <span>
+              Día hábil <strong>{ritmo.diaHabil}</strong> de {ritmo.total}: a hoy el ritmo pide llevar el{" "}
+              <strong>{Math.round(ritmo.fraccion * 100)}%</strong> de cada meta.
+            </span>
+            <span className="font-semibold text-emerald-300">
+              {alRitmo === conRitmo.length ? "¡Vamos al ritmo en todo! 🙌" : `${alRitmo} de ${conRitmo.length} al ritmo`}
+            </span>
+          </p>
+        )}
+        {avance && (
+          <p className="relative mt-3 inline-flex flex-wrap items-center gap-2 rounded-full bg-emerald-400/15 px-3.5 py-1.5 text-sm font-medium text-emerald-200">
+            <TrendingUp className="size-4" aria-hidden /> Desde la carga del {fechaCorta(avance.desde)}: {textoAvance(avance)} 🎉
+          </p>
         )}
       </section>
 

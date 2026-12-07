@@ -66,6 +66,53 @@ export const tableroQuery = {
   },
 };
 
+export type FotoHistorial = {
+  cartera: string;
+  fecha: string;
+  equipo: string;
+  gestionadas: number;
+  positivos: number;
+  planes: number;
+  pagos: number;
+};
+
+/** Últimas fotos diarias (totales por cartera y equipo) para comparar con la carga anterior. */
+export const historialQuery = {
+  queryKey: ["tablero_historial"] as const,
+  queryFn: async (): Promise<FotoHistorial[]> => {
+    const { data, error } = await supabase
+      .from("tablero_historial")
+      .select("cartera, fecha, equipo, gestionadas, positivos, planes, pagos")
+      .order("fecha", { ascending: false })
+      .limit(300);
+    if (error) return [];
+    return (data ?? []) as FotoHistorial[];
+  },
+};
+
+export type Avance = { desde: string; gestionadas: number; positivos: number; planes: number; pagos: number };
+
+/** Qué subió entre la última foto y la anterior (equipo "" = total de la cartera). Solo valores positivos. */
+export function avanceDesdeAnterior(fotos: FotoHistorial[], cartera: string, equipo = ""): Avance | null {
+  const propias = fotos.filter((f) => f.cartera === cartera && f.equipo === equipo).sort((a, b) => b.fecha.localeCompare(a.fecha));
+  const [hoy, antes] = propias;
+  if (!hoy || !antes) return null;
+  const d = (k: "gestionadas" | "positivos" | "planes" | "pagos") => Math.max(0, hoy[k] - antes[k]);
+  const a = { desde: antes.fecha, gestionadas: d("gestionadas"), positivos: d("positivos"), planes: d("planes"), pagos: d("pagos") };
+  return a.gestionadas || a.positivos || a.planes || a.pagos ? a : null;
+}
+
+/** Cartera y equipo del usuario, según su usuario de GM en la exportación. */
+export const miEquipoQuery = {
+  queryKey: ["mi_equipo"] as const,
+  queryFn: async (): Promise<{ cartera: string; equipo: string | null } | null> => {
+    const { data, error } = await supabase.rpc("mi_equipo");
+    if (error) return null;
+    return ((data ?? []) as { cartera: string; equipo: string | null }[])[0] ?? null;
+  },
+  staleTime: 10 * 60_000,
+};
+
 export const nombreCartera = (c: Pick<Config, "codigo" | "vuelta">) =>
   `Abogado ${c.codigo}${c.vuelta ? ` · ${c.vuelta}` : ""}`;
 
@@ -107,6 +154,32 @@ export function finDeMes(hoy = new Date()) {
   return new Date(hoy.getFullYear(), hoy.getMonth() + 1, 0, 12);
 }
 
+/**
+ * Ritmo del mes: qué parte del mes hábil ya pasó (antes de hoy).
+ * Ej.: el día hábil 6 de 21 → transcurridos 5, fracción 5/21 ≈ 24 %: a hoy deberíamos llevar el 24 % de cada meta.
+ */
+export function ritmoMes(hoy = new Date()) {
+  const inicio = isoDate(new Date(hoy.getFullYear(), hoy.getMonth(), 1, 12));
+  const total = diasHabilesDesde(inicio, isoDate(finDeMes(hoy)));
+  const restantes = diasHabilesDesde(isoDate(hoy), isoDate(finDeMes(hoy)));
+  const transcurridos = Math.max(0, total - restantes);
+  return { total, restantes, transcurridos, diaHabil: transcurridos + 1, fraccion: total ? transcurridos / total : 0 };
+}
+
+function diasHabilesDesde(desde: string, hasta: string) {
+  const d = new Date(desde + "T12:00");
+  const end = new Date(hasta + "T12:00");
+  let n = 0;
+  while (d <= end && n < 400) {
+    const dow = d.getDay();
+    if (dow !== 0 && dow !== 6 && !HOLIDAYS[isoDate(d)]) n++;
+    d.setDate(d.getDate() + 1);
+  }
+  return n;
+}
+
+export type EstadoRitmo = "al_dia" | "cerca" | "debajo" | "sin";
+
 /** Días hábiles desde hoy (inclusive) hasta el último día del mes (inclusive): el objetivo es mensual. */
 export function diasHabilesAlCierre(): number {
   return diasHabilesHasta(isoDate(finDeMes())) ?? 0;
@@ -140,22 +213,34 @@ export type Indicador = {
   faltaPremio: number | null;
   unidad: "cuentas" | "$";
   estado: Estado;
+  /** Cuánto falta para ir al ritmo esperado a hoy (0 = al día). null = sin objetivo o sin datos. */
+  faltaRitmo: number | null;
+  ritmo: EstadoRitmo;
 };
 
 export const ZONA_PREMIO = 0.9;
 
 /** Indicadores «Cómo vamos» con las mismas fórmulas del Excel. Sin objetivo: solo se muestra cómo vamos. */
-export function indicadores(t: Fila | null, c: Config | null): Indicador[] {
+const estadoRitmo = (actual: number | null, esperado: number | null): EstadoRitmo => {
+  if (actual == null || esperado == null) return "sin";
+  if (actual >= esperado) return "al_dia";
+  return esperado > 0 && actual / esperado >= 0.9 ? "cerca" : "debajo";
+};
+
+export function indicadores(t: Fila | null, c: Config | null, fraccion = ritmoMes().fraccion): Indicador[] {
   if (!c) return [];
   const padron = t?.padron ?? 0;
   const cuentas = (clave: string, nombre: string, obj: number | null, actual: number): Indicador => {
     const vamos = ratio(actual, padron);
+    const esperado = padron && obj ? padron * obj * fraccion : null;
     return {
       clave, nombre, objetivo: obj, vamos, unidad: "cuentas",
       avance: obj ? ratio(vamos, obj) : null,
       falta: padron && obj ? Math.max(0, Math.ceil(padron * obj - actual)) : null,
       faltaPremio: padron && obj ? Math.max(0, Math.ceil(padron * obj * ZONA_PREMIO - actual)) : null,
       estado: estado(vamos, obj),
+      faltaRitmo: esperado == null ? null : Math.max(0, Math.ceil(esperado - actual)),
+      ritmo: estadoRitmo(padron ? actual : null, esperado),
     };
   };
   const cob = c.pct_cobranza;
@@ -169,6 +254,8 @@ export function indicadores(t: Fila | null, c: Config | null): Indicador[] {
     {
       clave: "cobranza", nombre: "Cobranza sobre el padrón", objetivo: oc, vamos: cob, unidad: "$",
       avance: oc ? ratio(cob, oc) : null, falta: faltaCob, faltaPremio: premioCob, estado: estado(cob, oc),
+      faltaRitmo: c.cobrado != null && cob && oc ? Math.max(0, (c.cobrado * oc * fraccion) / cob - c.cobrado) : null,
+      ritmo: estadoRitmo(cob, oc ? oc * fraccion : null),
     },
   ];
 }

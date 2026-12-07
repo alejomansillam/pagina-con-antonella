@@ -1073,6 +1073,42 @@ export type Database = {
         }
         Relationships: []
       }
+      tablero_historial: {
+        Row: {
+          cargado_at: string
+          cartera: string
+          equipo: string
+          fecha: string
+          gestionadas: number
+          padron: number
+          pagos: number
+          planes: number
+          positivos: number
+        }
+        Insert: {
+          cargado_at?: string
+          cartera: string
+          equipo?: string
+          fecha: string
+          gestionadas?: number
+          padron?: number
+          pagos?: number
+          planes?: number
+          positivos?: number
+        }
+        Update: {
+          cargado_at?: string
+          cartera?: string
+          equipo?: string
+          fecha?: string
+          gestionadas?: number
+          padron?: number
+          pagos?: number
+          planes?: number
+          positivos?: number
+        }
+        Relationships: []
+      }
       tablero_config: {
         Row: {
           cobrado: number | null
@@ -1571,6 +1607,10 @@ export type Database = {
       import_tablero: {
         Args: { _cartera: string; _file_name: string; _final: boolean; _padron: string | null; _reset: boolean; _rows: Json; _total: number }
         Returns: number
+      }
+      mi_equipo: {
+        Args: never
+        Returns: { cartera: string; equipo: string | null }[]
       }
       tablero_resumen: {
         Args: never

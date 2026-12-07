@@ -32,6 +32,8 @@ import { PADRONES } from "@/components/brand";
 import { collectBirthdays, fichaQuery, staffDirectoryQuery, upcomingBirthdays } from "@/lib/staff";
 import { OnboardingPath } from "@/components/onboarding-path";
 import { ComoVamos } from "@/components/como-vamos";
+import { TuDia } from "@/components/tu-dia";
+import { miEquipoQuery } from "@/lib/tablero";
 import { BankAccounts } from "@/components/bank-accounts";
 import { OfficialLines } from "@/components/official-lines";
 import { KudosWall } from "@/components/kudos-wall";
@@ -100,6 +102,7 @@ function Dashboard() {
     .slice(0, 3);
 
   const { data: staff = [] } = useQuery(staffDirectoryQuery);
+  const { data: miEquipo } = useQuery(miEquipoQuery);
   const { data: ficha = null } = useQuery(fichaQuery);
   const birthdays = upcomingBirthdays(collectBirthdays(staff, ficha));
   const firstName = (profile?.full_name ?? "").trim().split(" ")[0];
@@ -146,9 +149,7 @@ function Dashboard() {
           {greeting()}
           {firstName ? `, ${firstName}` : ""} 👋
         </h1>
-        <p className="relative mt-3 max-w-2xl text-sm text-ink-foreground/75 md:text-base">
-          ¡Qué bueno tenerte hoy en el equipo! Mirá las novedades, saludá a quien cumple años y arrancá con todo. ☀️
-        </p>
+        <TuDia />
         {required.length > 0 && (
           <p className="relative mt-4 inline-flex items-center gap-2 rounded-full border border-gold/40 bg-gold/10 px-3 py-1 text-xs font-medium text-gold-soft">
             {complete ? "🎉 Completaste todas tus lecturas obligatorias" : `📚 Llevás ${done} de ${required.length} lecturas obligatorias`}
@@ -168,7 +169,7 @@ function Dashboard() {
         </div>
       </section>
 
-      <ComoVamos compact />
+      <ComoVamos compact defaultCartera={miEquipo?.cartera} />
 
       <div className="grid gap-6 lg:grid-cols-[13fr_7fr]">
         <AnnouncementsBoard />

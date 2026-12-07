@@ -12,7 +12,7 @@ import { VacacionesAviso } from "@/components/vacaciones-aviso";
 
 const EMOJIS = ["👍", "❤️", "🎉", "👏"];
 
-const annQuery = {
+export const annQuery = {
   queryKey: ["announcements"] as const,
   queryFn: async () => {
     const { data, error } = await supabase

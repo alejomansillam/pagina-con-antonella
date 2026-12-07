@@ -226,6 +226,83 @@ WHERE kind = 'tablero' AND NOT EXISTS (SELECT 1 FROM public.data_imports WHERE k
 
 
 -- ---------------------------------------------------------------------
+-- 5b. Tablero diario · Historial: una foto de totales por día, cartera y
+--     equipo (equipo '' = total de la cartera). Sirve para mostrar qué
+--     avanzó desde la carga anterior. Sin datos individuales.
+-- ---------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS public.tablero_historial (
+  cartera text NOT NULL,
+  fecha date NOT NULL,
+  equipo text NOT NULL DEFAULT '',
+  padron integer NOT NULL DEFAULT 0,
+  gestionadas integer NOT NULL DEFAULT 0,
+  positivos integer NOT NULL DEFAULT 0,
+  planes integer NOT NULL DEFAULT 0,
+  pagos integer NOT NULL DEFAULT 0,
+  cargado_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (cartera, fecha, equipo)
+);
+ALTER TABLE public.tablero_historial ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tablero_historial_read ON public.tablero_historial;
+CREATE POLICY tablero_historial_read ON public.tablero_historial
+  FOR SELECT TO authenticated USING (public.is_firm_member());
+REVOKE ALL ON public.tablero_historial FROM anon, authenticated;
+GRANT SELECT ON public.tablero_historial TO authenticated;
+GRANT ALL ON public.tablero_historial TO service_role;
+
+-- Guarda (o reemplaza, si se carga dos veces el mismo día) la foto de hoy de una cartera
+CREATE OR REPLACE FUNCTION public.guardar_historial(_cartera text, _fecha date DEFAULT NULL)
+RETURNS void LANGUAGE sql SECURITY DEFINER SET search_path = public AS $$
+  INSERT INTO public.tablero_historial (cartera, fecha, equipo, padron, gestionadas, positivos, planes, pagos, cargado_at)
+  SELECT _cartera,
+         coalesce(_fecha, (now() AT TIME ZONE 'America/Argentina/Cordoba')::date),
+         coalesce(g.equipo, ''),
+         count(*)::int, count(*) FILTER (WHERE c.gestionada)::int, count(*) FILTER (WHERE c.positivo)::int,
+         count(*) FILTER (WHERE c.plan)::int, count(*) FILTER (WHERE c.con_pago)::int, now()
+  FROM public.tablero_cuentas c
+  CROSS JOIN LATERAL (VALUES (c.equipo), (NULL::text)) AS g(equipo)
+  WHERE c.cartera = _cartera
+  GROUP BY g.equipo
+  ON CONFLICT (cartera, fecha, equipo) DO UPDATE SET padron = EXCLUDED.padron, gestionadas = EXCLUDED.gestionadas,
+    positivos = EXCLUDED.positivos, planes = EXCLUDED.planes, pagos = EXCLUDED.pagos, cargado_at = EXCLUDED.cargado_at;
+$$;
+REVOKE ALL ON FUNCTION public.guardar_historial(text, date) FROM public, anon, authenticated;
+
+-- Punto de partida: la foto de lo que ya está cargado, con la fecha de su última carga
+DO $$
+DECLARE r record;
+BEGIN
+  FOR r IN SELECT DISTINCT c.cartera,
+             (SELECT (d.uploaded_at AT TIME ZONE 'America/Argentina/Cordoba')::date
+              FROM public.data_imports d WHERE d.kind = 'tablero:' || c.cartera) AS fecha
+           FROM public.tablero_cuentas c
+  LOOP
+    IF NOT EXISTS (SELECT 1 FROM public.tablero_historial h WHERE h.cartera = r.cartera) THEN
+      PERFORM public.guardar_historial(r.cartera, r.fecha);
+    END IF;
+  END LOOP;
+END $$;
+
+-- Mi equipo: cartera y equipo del usuario según su usuario de GM (columna Responsable)
+CREATE OR REPLACE FUNCTION public.mi_equipo()
+RETURNS TABLE (cartera text, equipo text)
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT c.cartera, c.equipo
+  FROM public.tablero_cuentas c
+  WHERE public.is_firm_member()
+    AND lower(c.responsable) IN (
+      SELECT lower(trim(gm_username)) FROM public.profiles WHERE id = auth.uid() AND nullif(trim(gm_username), '') IS NOT NULL
+      UNION
+      SELECT lower(trim(gm_username)) FROM public.staff_directory WHERE user_id = auth.uid() AND nullif(trim(gm_username), '') IS NOT NULL)
+  GROUP BY c.cartera, c.equipo
+  ORDER BY count(*) DESC
+  LIMIT 1
+$$;
+REVOKE ALL ON FUNCTION public.mi_equipo() FROM public, anon;
+GRANT EXECUTE ON FUNCTION public.mi_equipo() TO authenticated;
+
+
+-- ---------------------------------------------------------------------
 -- 6. Tablero diario · Carga del Excel del día por cartera (admin y senior)
 -- ---------------------------------------------------------------------
 DROP FUNCTION IF EXISTS public.import_tablero(jsonb, boolean, text, integer, date);
@@ -270,6 +347,7 @@ BEGIN
   ON CONFLICT (kind) DO UPDATE SET file_name = EXCLUDED.file_name, row_count = EXCLUDED.row_count,
     total_rows = EXCLUDED.total_rows, uploaded_by = EXCLUDED.uploaded_by, uploaded_at = EXCLUDED.uploaded_at;
   UPDATE public.carteras SET padron = coalesce(_padron, padron), updated_at = now() WHERE codigo = _cartera;
+  PERFORM public.guardar_historial(_cartera);
   RETURN n;
 END $$;
 REVOKE ALL ON FUNCTION public.import_tablero(text, jsonb, boolean, boolean, text, integer, date) FROM public, anon;
@@ -405,6 +483,8 @@ FROM (VALUES
   ('función import_cancelaciones',  to_regprocedure('public.import_cancelaciones(jsonb,boolean,boolean,text,integer)') IS NOT NULL),
   ('función import_tablero',        to_regprocedure('public.import_tablero(text,jsonb,boolean,boolean,text,integer,date)') IS NOT NULL),
   ('función tablero_resumen',       to_regprocedure('public.tablero_resumen()') IS NOT NULL),
+  ('historial del tablero',         to_regclass('public.tablero_historial') IS NOT NULL),
+  ('función mi_equipo',             to_regprocedure('public.mi_equipo()') IS NOT NULL),
   ('equipo 111 (Rocío López)',      EXISTS (SELECT 1 FROM public.teams WHERE name = '111')),
   ('fichas sin repetir',            NOT EXISTS (SELECT 1 FROM public.staff_directory GROUP BY public.norm_nombre(full_name) HAVING count(*) > 1)),
   ('firmas y logos cargados (5)',   (SELECT count(*) FROM public.document_assets) >= 5)
