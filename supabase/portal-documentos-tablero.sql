@@ -44,6 +44,7 @@ GRANT ALL ON public.data_imports TO service_role;
 
 -- ---------------------------------------------------------------------
 -- 2. Documentos · Base de cancelados (Libre de deuda)
+--    La carga solo admin y senior; queda disponible para todo el equipo.
 --    Se carga a una tabla intermedia y recién al final reemplaza la base:
 --    si la carga se corta, la base anterior queda intacta.
 -- ---------------------------------------------------------------------
@@ -74,7 +75,7 @@ CREATE OR REPLACE FUNCTION public.import_cancelaciones(
 RETURNS integer LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 DECLARE n integer;
 BEGIN
-  IF NOT public.is_firm_member() THEN RAISE EXCEPTION 'No autorizado'; END IF;
+  IF NOT public.can_edit(auth.uid()) THEN RAISE EXCEPTION 'Solo admin o senior pueden actualizar la base de cancelados'; END IF;
   IF _reset THEN DELETE FROM public.cancelaciones_carga WHERE true; END IF;
 
   -- DISTINCT ON: un DNI repetido dentro del mismo tramo no rompe la carga
