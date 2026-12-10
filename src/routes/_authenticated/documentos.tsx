@@ -29,7 +29,6 @@ import {
   type Cancelado,
 } from "@/lib/documentos";
 import { cn } from "@/lib/utils";
-import { canEdit, myRolesQuery } from "@/lib/roles";
 
 const TABS = ["libre", "constancia", "discriminacion"] as const;
 
@@ -220,8 +219,6 @@ const CHUNK = 1000;
 
 function BaseCancelados({ base }: { base: Awaited<ReturnType<typeof importQuery.queryFn>> | undefined }) {
   const qc = useQueryClient();
-  const { data: roles = [] } = useQuery(myRolesQuery);
-  const editor = canEdit(roles);
   const input = useRef<HTMLInputElement>(null);
   const [progress, setProgress] = useState<string | null>(null);
   const [fallo, setFallo] = useState<string | null>(null);
@@ -283,33 +280,22 @@ function BaseCancelados({ base }: { base: Awaited<ReturnType<typeof importQuery.
           {base.por && ` por ${base.por}`}
         </p>
       ) : (
-        <p className="text-sm text-muted-foreground">
-          {editor ? "Sin base cargada." : "Todavía no se cargó la base. La carga un senior o admin."}
-        </p>
+        <p className="text-sm text-muted-foreground">Todavía no se cargó la base.</p>
       )}
-      {editor ? (
-        <p className="text-sm text-muted-foreground">
-          Subí <strong>Consulta_Cancela_Deuda.xlsx</strong> desde la carpeta de red. Se guardan solo los registros con <strong>Cancela deuda = 1</strong> y queda disponible al instante para todo el estudio.
-        </p>
-      ) : (
-        base?.row_count ? (
-          <p className="text-sm text-muted-foreground">Ya está disponible: buscá el DNI arriba. La actualiza un senior o admin.</p>
-        ) : null
-      )}
+      <p className="text-sm text-muted-foreground">
+        Con que <strong>una persona</strong> suba <strong>Consulta_Cancela_Deuda.xlsx</strong>, la base queda actualizada para todo el
+        estudio. Se guardan solo los registros con <strong>Cancela deuda = 1</strong>.
+      </p>
       {fallo && (
         <p className="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">
           No se guardó: {fallo}
         </p>
       )}
-      {editor && (
-        <>
-          <input ref={input} type="file" accept=".xlsx,.xls" className="hidden" onChange={(e) => e.target.files?.[0] && cargar(e.target.files[0])} />
-          <Button variant="outline" disabled={!!progress} onClick={() => input.current?.click()}>
-            {progress ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Upload className="size-4" aria-hidden />}
-            {progress ?? "Cargar Excel actualizado"}
-          </Button>
-        </>
-      )}
+      <input ref={input} type="file" accept=".xlsx,.xls" className="hidden" onChange={(e) => e.target.files?.[0] && cargar(e.target.files[0])} />
+      <Button variant="outline" disabled={!!progress} onClick={() => input.current?.click()}>
+        {progress ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Upload className="size-4" aria-hidden />}
+        {progress ?? "Cargar Excel actualizado"}
+      </Button>
     </section>
   );
 }
