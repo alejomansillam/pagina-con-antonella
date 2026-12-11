@@ -341,7 +341,13 @@ function Calendario() {
             {days.map((d, i) => {
               if (!d) return <div key={i} />;
               const key = iso(y, m, d);
-              const items = itemsFor(key);
+              const todos = itemsFor(key);
+              // Vacaciones agrupadas en una sola etiqueta con todos los nombres, para que se lean juntas.
+              const enVac = todos.filter((x) => x.tipo === "vacaciones");
+              const items = [
+                ...todos.filter((x) => x.tipo !== "vacaciones"),
+                ...(enVac.length ? [{ tipo: "vacaciones" as const, titulo: enVac.map((x) => x.titulo).join(", "), corto: enVac.map((x) => x.corto).join(" · "), grupo: enVac.length }] : []),
+              ];
               const finde = i % 7 >= 5;
               return (
                 <button
@@ -356,9 +362,16 @@ function Calendario() {
                 >
                   <span className={cn("flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold", key === today && "bg-primary text-primary-foreground")}>{d}</span>
                   <span className="flex flex-col gap-0.5">
-                    {items.slice(0, 3).map((x, j) => (
-                      <span key={j} title={x.titulo} className={cn("truncate rounded px-1 py-px text-[11px] leading-tight", TONO[x.tipo])}>{x.corto}</span>
-                    ))}
+                    {items.slice(0, 3).map((x, j) =>
+                      "grupo" in x ? (
+                        <span key={j} title={`De vacaciones: ${x.titulo}`} className={cn("rounded px-1 py-0.5 text-[11px] leading-snug", TONO.vacaciones)}>
+                          <span className="block font-semibold">{x.grupo > 1 ? `Vacaciones · ${x.grupo}` : "Vacaciones"}</span>
+                          {x.corto.split(" · ").map((n) => <span key={n} className="block truncate">{n}</span>)}
+                        </span>
+                      ) : (
+                        <span key={j} title={x.titulo} className={cn("truncate rounded px-1 py-px text-[11px] leading-tight", TONO[x.tipo])}>{x.corto}</span>
+                      ),
+                    )}
                     {items.length > 3 && <span className="px-1 text-[11px] text-muted-foreground">+{items.length - 3} más</span>}
                   </span>
                 </button>
