@@ -1073,6 +1073,54 @@ export type Database = {
         }
         Relationships: []
       }
+      plan_dia: {
+        Row: {
+          autor: string | null
+          cartera: string
+          created_at: string
+          created_by: string | null
+          detalle: string | null
+          fecha: string
+          hecho: boolean
+          hecho_at: string | null
+          hecho_por: string | null
+          hora: string | null
+          id: string
+          tipo: string
+          titulo: string
+        }
+        Insert: {
+          autor?: string | null
+          cartera?: string
+          created_at?: string
+          created_by?: string | null
+          detalle?: string | null
+          fecha?: string
+          hecho?: boolean
+          hecho_at?: string | null
+          hecho_por?: string | null
+          hora?: string | null
+          id?: string
+          tipo?: string
+          titulo: string
+        }
+        Update: {
+          autor?: string | null
+          cartera?: string
+          created_at?: string
+          created_by?: string | null
+          detalle?: string | null
+          fecha?: string
+          hecho?: boolean
+          hecho_at?: string | null
+          hecho_por?: string | null
+          hora?: string | null
+          id?: string
+          tipo?: string
+          titulo?: string
+        }
+        Relationships: []
+      }
       tablero_historial: {
         Row: {
           cargado_at: string

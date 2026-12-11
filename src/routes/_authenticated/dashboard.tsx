@@ -27,6 +27,7 @@ import { BookmarkButton } from "@/components/bookmark-button";
 import { cn } from "@/lib/utils";
 import { SystemsHub } from "@/components/systems-hub";
 import { AnnouncementsBoard } from "@/components/announcements-board";
+import { PlanDelDia } from "@/components/plan-del-dia";
 import { BirthdayPanel } from "@/components/birthday-panel";
 import { PADRONES } from "@/components/brand";
 import { collectBirthdays, fichaQuery, staffDirectoryQuery, upcomingBirthdays } from "@/lib/staff";
@@ -172,7 +173,10 @@ function Dashboard() {
       <ComoVamos compact defaultCartera={miEquipo?.cartera} />
 
       <div className="grid gap-6 lg:grid-cols-[13fr_7fr]">
-        <AnnouncementsBoard />
+        <div className="space-y-6">
+          <PlanDelDia />
+          <AnnouncementsBoard />
+        </div>
         <div className="space-y-6">
           <BirthdayPanel birthdays={birthdays} />
           <section className="surface p-5">

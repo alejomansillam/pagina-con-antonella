@@ -568,7 +568,40 @@ ON CONFLICT (slug) DO UPDATE SET title = EXCLUDED.title, summary = EXCLUDED.summ
 
 
 -- ---------------------------------------------------------------------
--- 11. Verificación (debería listar todo en "ok")
+-- 11. Plan del día (Inicio): gestión del día, campañas de Chattigo,
+--     mails y gestiones importantes. Lo carga y lo tilda admin/senior;
+--     lo ve todo el equipo.
+-- ---------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS public.plan_dia (
+  id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  fecha       date NOT NULL DEFAULT ((now() AT TIME ZONE 'America/Argentina/Cordoba')::date),
+  tipo        text NOT NULL DEFAULT 'gestion' CHECK (tipo IN ('gestion','chattigo','mail','importante')),
+  cartera     text NOT NULL DEFAULT 'todas',
+  hora        time,
+  titulo      text NOT NULL CHECK (length(btrim(titulo)) BETWEEN 1 AND 200),
+  detalle     text CHECK (detalle IS NULL OR length(detalle) <= 1000),
+  hecho       boolean NOT NULL DEFAULT false,
+  hecho_at    timestamptz,
+  hecho_por   text,
+  created_by  uuid DEFAULT auth.uid(),
+  autor       text,
+  created_at  timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS plan_dia_fecha_idx ON public.plan_dia (fecha);
+ALTER TABLE public.plan_dia ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS plan_dia_read ON public.plan_dia;
+CREATE POLICY plan_dia_read ON public.plan_dia FOR SELECT TO authenticated USING (public.is_firm_member());
+DROP POLICY IF EXISTS plan_dia_insert ON public.plan_dia;
+CREATE POLICY plan_dia_insert ON public.plan_dia FOR INSERT TO authenticated WITH CHECK (public.can_edit(auth.uid()));
+DROP POLICY IF EXISTS plan_dia_update ON public.plan_dia;
+CREATE POLICY plan_dia_update ON public.plan_dia FOR UPDATE TO authenticated USING (public.can_edit(auth.uid())) WITH CHECK (public.can_edit(auth.uid()));
+DROP POLICY IF EXISTS plan_dia_delete ON public.plan_dia;
+CREATE POLICY plan_dia_delete ON public.plan_dia FOR DELETE TO authenticated USING (public.can_edit(auth.uid()));
+
+
+-- ---------------------------------------------------------------------
+-- 12. Verificación (debería listar todo en "ok")
 -- ---------------------------------------------------------------------
 SELECT x.objeto, CASE WHEN x.existe THEN 'ok' ELSE 'FALTA' END AS estado
 FROM (VALUES
@@ -584,6 +617,7 @@ FROM (VALUES
   ('función mi_equipo',             to_regprocedure('public.mi_equipo()') IS NOT NULL),
   ('equipo 111 (Rocío López)',      EXISTS (SELECT 1 FROM public.teams WHERE name = '111')),
   ('lectura obligatoria del protocolo', EXISTS (SELECT 1 FROM public.articles WHERE slug = 'protocolo-tono-naranja-x' AND is_required)),
+  ('plan del día',                  to_regclass('public.plan_dia') IS NOT NULL),
   ('fichas sin repetir',            NOT EXISTS (SELECT 1 FROM public.staff_directory GROUP BY public.norm_nombre(full_name) HAVING count(*) > 1)),
   ('firmas y logos cargados (5)',   (SELECT count(*) FROM public.document_assets) >= 5)
 ) AS x(objeto, existe);
