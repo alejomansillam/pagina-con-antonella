@@ -164,7 +164,8 @@ function ConstanciasDeuda() {
 }
 
 type Tpl = { g: string; t: string; x: string };
-const TPL_KEY = "plantillas-diarias";
+// v2: versión adaptada al protocolo de tono Naranja X (11/12/2026). Cambiar la clave deja sin efecto ediciones previas.
+const TPL_KEY = "plantillas-diarias-v2";
 
 function TemplatesEditor({ items, onClose }: { items: Tpl[]; onClose: () => void }) {
   const qc = useQueryClient();
