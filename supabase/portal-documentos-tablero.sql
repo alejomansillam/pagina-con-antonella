@@ -473,7 +473,102 @@ CREATE UNIQUE INDEX IF NOT EXISTS staff_directory_usuario_unico
 
 
 -- ---------------------------------------------------------------------
--- 10. Verificación (debería listar todo en "ok")
+-- 10. Lectura obligatoria: Protocolo de tono de voz Naranja X (mora tardía)
+--     Manual en Procesos Operativos, obligatorio para todo el equipo.
+--     Si ya existe, se actualiza el texto (no se duplica).
+-- ---------------------------------------------------------------------
+INSERT INTO public.articles (category_id, slug, title, summary, body, reading_minutes, is_required, position)
+SELECT c.id, 'protocolo-tono-naranja-x',
+       'Protocolo de tono de voz Naranja X (mora tardía)',
+       'La guía oficial de Naranja X para hablar y escribirle a un cliente en mora: estructura del mensaje, palabras permitidas y prohibidas, y frases sugeridas.',
+       'Guía oficial de Naranja X (Anexo III) para todas las comunicaciones de **mora tardía**: WhatsApp, Chattigo, email, SMS y llamadas. Todo mensaje que mandemos tiene que cumplirla.
+
+## La premisa
+
+El tono de Naranja X es **cercano, claro, transparente y constructivo**. En la cobranza, la premisa es **ayudar al cliente a regularizar su situación, no intimidarlo ni estigmatizarlo**.
+
+## Pilares de contenido
+
+- **Empatía y respeto:** el cliente puede estar atravesando una dificultad económica. Hablarle con respeto, sin lenguaje amenazante, agresivo o culpabilizador.
+- **Claridad y simplicidad:** sin modismos jurídicos ni tecnicismos. El cliente tiene que entender cuánto debe, cuál es el beneficio u oferta, cuándo y cómo pagar.
+- **Transparencia:** montos, fechas límite, intereses, descuentos y consecuencias **reales**. Informar días y horarios de atención y presentarse con el nombre de la empresa.
+- **Orientación a la solución:** enfocarse en cómo ayudarlo a resolverlo hoy (cuotas, descuentos, refinanciación), no solo en exigir el pago.
+- **Privacidad:** no incluir datos sensibles como **DNI y apellido** en las comunicaciones.
+
+## No amenazamos y no juzgamos
+
+- Evitar infundir temor legal o presión temporal excesiva: el contacto tiene que ser un asesoramiento útil.
+- No preguntar por qué usó la tarjeta o por qué compró. Nadie elige tener deuda: algo pasó que no pudo cumplir.
+
+## Objeciones frecuentes
+
+- «No puedo pagar ese monto» → «Entendemos tu situación. ¿De cuánto dinero disponés hoy para que busquemos una refinanciación que se adapte a tu presupuesto?»
+- «Desconozco la deuda / Ya pagué» → «Gracias por avisarnos. Te pedimos por favor el comprobante o te guiamos para verificar el estado de tu cuenta.»
+- «No soy la persona que buscan» → «Disculpá las molestias. Vamos a actualizar ahora la base para no volver a contactarte a este número.»
+
+## Estructura de todo mensaje (WhatsApp, email, SMS)
+
+1. **Identificación transparente:** nombre del estudio + Naranja X + nombre del titular (sin datos sensibles).
+2. **Contexto claro:** el motivo del contacto.
+3. **Propuesta / solución:** el detalle de la propuesta, con plazos.
+4. **Llamado a la acción:** directo y seguro, hacia el canal oficial del estudio.
+
+Cómo se arma cada parte:
+
+- **Inicio · cercanía:** nombre propio y saludo cálido, sin mayúsculas duras ni negritas.
+- **Motivo · claridad, sin culpas ni amenazas:** «deuda vencida», «cuenta en mora», «en nuestro estudio jurídico».
+- **Propuesta · colaboración:** 1 o 2 opciones, no todas juntas. Frases que ponen al cliente en el centro. Dejar margen de negociación.
+- **Urgencia sin amenaza · plazo concreto:** «Si hacés un compromiso de pago hoy, vas a evitar que tu deuda se incremente.» «Podemos llegar a un acuerdo en las próximas 48 h hábiles.»
+- **Cierre · disponibilidad y confianza:** «¿En qué horario podemos charlar?» «Estoy para ayudarte.» «Estos son nuestros horarios.»
+
+## Por canal
+
+- **Llamadas:** validar la identidad del titular antes de mencionar la deuda. Prohibido dejar mensajes a terceros (familiares, empleadores).
+- **WhatsApp:** informar siempre días y horarios de atención. Responder dentro de las **2 horas** (mora tardía).
+- **Email:** en el asunto, nada de mayúsculas sostenidas, signos excesivos (¡¡!!) ni palabras como «URGENTE», «ULTIMÁTUM», «LEGAL» o «BENEFICIO EXCLUSIVO». Ejemplo: «[Nombre], ponete al día con tu tarjeta Naranja X y aprovechá esta opción de pago».
+
+## Buenas prácticas
+
+- Evitar lenguaje marketinero: nada de «Exclusivo», «Solo para vos» o «Solo por hoy». Nombrar el beneficio real.
+- Ponernos siempre a disposición, con trato cercano y empático.
+- Preferir **«descuento»** o **«bonificación»** en lugar de «quita».
+- Construir soluciones en conjunto.
+
+## Sí se puede mencionar
+
+Beneficio · Oportunidad · Quita · Alternativas · Cuotas · Libre deuda · Situación crítica · Instancia legal · Instancia judicial · Área de legales · Encargado de legajo / expediente · Establecer plazos · Informar horarios · Pronta respuesta · Entiendo, comprendo, me pongo en tu lugar · ¿Cómo habías pensado resolver esta deuda? · ¿Sos el único ingreso? ¿Alguien te ayuda? · ¿Cuáles son tus fechas de cobro? · Evitar una instancia posterior más grave · Gestión extrajudicial · Mejorá tu perfil crediticio · Acciones inmediatas · Convenio de conciliación · Vía legal · Revisión jurídica · Departamento de conciliación · Reclamo judicial · Incumplimiento de contrato con NX · Descuento por cancelación · Oferta personalizada · Condición financiera comprometida · Falta de cumplimiento de los términos acordados · Prevenir consecuencias legales de mayor costo · Recuperá tu calificación crediticia · Juicio
+
+## No se puede mencionar
+
+Embargo · Embargo de bienes · Embargo de sueldo · Inhibición de cuentas bancarias · Avisos a empleadores · Avisos a familiares · Notificaciones a terceros · Medidas cautelares · Ministerios, normativas o artículos citados · Policía federal · Fraude · Rebeldía · Estafa · Inhibiciones · Cobro forzoso · Bienes registrables · Solicitud de ejecución · Bloqueo de billeteras virtuales · Inhibición general de bienes · Multa · Afectación de activos · Traba de bienes · Afectación o retención de haberes
+
+Tampoco:
+
+- Frases como «no manifiesta voluntad de pago» o «la falta de respuesta constituye una negativa al pago». No poder pagar no es no querer.
+- Usar datos de vehículos, domicilios o bienes propios o de familiares como respuesta a «no tengo dinero».
+
+## Frases sugeridas
+
+- «Estamos para ayudarte a resolver esta situación de la mejor manera…»
+- «Podemos encontrar una opción que se adapte a tu momento actual…»
+- «Tu deuda con la tarjeta sigue en etapa extrajudicial. Aún es posible evitar acciones más avanzadas de cobro…»
+- «Aún podemos evaluar opciones de pago para tu saldo vencido y así evitar que avance a una instancia legal…»
+- «¿Cuándo te queda cómodo que charlemos sobre las alternativas para ponerte al día…?»
+- «Estamos a tiempo de evitar acciones judiciales. Queremos ayudarte a resolverlo…»
+- «Te propongo una llamada corta para contarte tus opciones de pago…»
+- «Aprovechá esta bonificación que te ofrecemos y ponete al día con tu deuda…»
+- «Tu cuenta fue derivada a nuestro estudio jurídico para iniciar una gestión extrajudicial de cobro…»
+- «Registramos un saldo pendiente de pago con tu tarjeta de crédito Naranja X y queremos ayudarte a regularizar de manera simple y con beneficios…»
+- «Entendemos que podés estar pasando un momento complejo. Por eso, podemos ofrecerte un plan de cuotas con un pago inicial mínimo…»
+- «Te aconsejamos aprovechar esta etapa para resolverlo con las condiciones más flexibles posibles…»
+', 8, true, -1
+FROM public.categories c WHERE c.slug = 'procesos-operativos'
+ON CONFLICT (slug) DO UPDATE SET title = EXCLUDED.title, summary = EXCLUDED.summary, body = EXCLUDED.body,
+  reading_minutes = EXCLUDED.reading_minutes, is_required = true, updated_at = now();
+
+
+-- ---------------------------------------------------------------------
+-- 11. Verificación (debería listar todo en "ok")
 -- ---------------------------------------------------------------------
 SELECT x.objeto, CASE WHEN x.existe THEN 'ok' ELSE 'FALTA' END AS estado
 FROM (VALUES
@@ -488,6 +583,7 @@ FROM (VALUES
   ('historial del tablero',         to_regclass('public.tablero_historial') IS NOT NULL),
   ('función mi_equipo',             to_regprocedure('public.mi_equipo()') IS NOT NULL),
   ('equipo 111 (Rocío López)',      EXISTS (SELECT 1 FROM public.teams WHERE name = '111')),
+  ('lectura obligatoria del protocolo', EXISTS (SELECT 1 FROM public.articles WHERE slug = 'protocolo-tono-naranja-x' AND is_required)),
   ('fichas sin repetir',            NOT EXISTS (SELECT 1 FROM public.staff_directory GROUP BY public.norm_nombre(full_name) HAVING count(*) > 1)),
   ('firmas y logos cargados (5)',   (SELECT count(*) FROM public.document_assets) >= 5)
 ) AS x(objeto, existe);

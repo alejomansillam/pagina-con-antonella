@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   ArrowRight,
   BarChart3,
+  MessagesSquare,
   CalendarRange,
   CheckCircle2,
   Copy,
@@ -39,7 +40,33 @@ const SECCIONES = [
   { id: "deuda", n: 3, titulo: "Lectura de deuda y Carga Espejo", icon: FileSearch },
   { id: "gm", n: 4, titulo: "Gestión de Mora y transferencias", icon: MonitorCog },
   { id: "tableros", n: 5, titulo: "Tableros diarios", icon: BarChart3 },
+  { id: "protocolo", n: 6, titulo: "Protocolo de comunicación Naranja X", icon: MessagesSquare },
 ] as const;
+
+const PILARES = [
+  ["Empatía y respeto", "Puede estar pasando una dificultad económica. Nada de lenguaje amenazante, agresivo o culpabilizador."],
+  ["Claridad", "Sin tecnicismos: cuánto debe, qué beneficio tiene, cuándo y cómo pagar."],
+  ["Transparencia", "Montos, fechas, descuentos y consecuencias reales. Días y horarios de atención."],
+  ["Solución", "Cómo resolverlo hoy: cuotas, descuentos, refinanciación."],
+  ["Privacidad", "Nunca DNI ni apellido en los mensajes."],
+];
+
+const ESTRUCTURA = [
+  ["Inicio", "Nombre propio y saludo cálido. Estudio + Naranja X. Sin mayúsculas ni negritas duras."],
+  ["Motivo", "«Deuda vencida», «cuenta en mora», «en nuestro estudio jurídico». Sin culpas."],
+  ["Propuesta", "1 o 2 opciones, con plazos. Dejá margen para seguir negociando."],
+  ["Urgencia sin amenaza", "«Si hacés un compromiso de pago hoy, evitás que tu deuda se incremente.»"],
+  ["Cierre", "«¿En qué horario podemos charlar?» «Estoy para ayudarte.» Días y horarios de atención."],
+];
+
+const SI = ["Beneficio", "Alternativas", "Cuotas", "Descuento / bonificación", "Libre deuda", "Instancia legal", "Instancia judicial", "Vía legal", "Reclamo judicial", "Juicio", "Gestión extrajudicial", "Evitar una instancia más grave", "Recuperá tu calificación crediticia", "¿Cuáles son tus fechas de cobro?"];
+const NO = ["Embargo (de bienes o sueldo)", "Inhibición / inhibiciones", "Medidas cautelares", "Bienes registrables", "Traba de bienes", "Afectación o retención de haberes", "Cobro forzoso", "Solicitud de ejecución", "Avisos a empleadores o familiares", "Notificaciones a terceros", "Fraude / estafa", "Rebeldía", "Policía federal", "Multa", "Bloqueo de billeteras", "Citar leyes, artículos o ministerios", "«No manifiesta voluntad de pago»"];
+
+const OBJECIONES = [
+  ["No puedo pagar ese monto", "Entendemos tu situación. ¿De cuánto dinero disponés hoy para que busquemos una refinanciación que se adapte a tu presupuesto?"],
+  ["Desconozco la deuda / Ya pagué", "Gracias por avisarnos. Te pedimos por favor el comprobante o te guiamos para verificar el estado de tu cuenta."],
+  ["No soy la persona que buscan", "Disculpá las molestias. Vamos a actualizar ahora la base para no volver a contactarte a este número."],
+];
 
 function Seccion({ id, n, titulo, icon: Icon, children }: { id: string; n: number; titulo: string; icon: typeof Layers; children: React.ReactNode }) {
   return (
@@ -376,6 +403,87 @@ function Capacitacion() {
         </div>
         <Link to="/tablero" className="link-gold inline-flex items-center gap-1.5 text-sm font-medium">
           Ver «Cómo vamos» en el Tablero diario del portal <ArrowRight className="size-4" aria-hidden />
+        </Link>
+      </Seccion>
+
+      {/* 6. Protocolo */}
+      <Seccion {...SECCIONES[5]}>
+        <p className="max-w-3xl text-sm text-muted-foreground">
+          Guía oficial de Naranja X para mora tardía. La premisa: <strong className="text-foreground">ayudar al cliente a regularizar, no intimidarlo ni estigmatizarlo</strong>.
+          Aplica a WhatsApp, Chattigo, email, SMS y llamadas.
+        </p>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          {PILARES.map(([t, d]) => (
+            <article key={t} className="surface p-4">
+              <p className="font-semibold">{t}</p>
+              <p className="mt-1 text-xs text-muted-foreground">{d}</p>
+            </article>
+          ))}
+        </div>
+
+        <h3 className="pt-2 font-display text-xl">Cómo se arma cada mensaje</h3>
+        <ol className="grid gap-3 md:grid-cols-5">
+          {ESTRUCTURA.map(([t, d], i) => (
+            <li key={t} className="surface p-4">
+              <span className="grid size-8 place-items-center rounded-full bg-primary text-sm font-bold text-primary-foreground">{i + 1}</span>
+              <p className="mt-2 font-semibold">{t}</p>
+              <p className="mt-1 text-xs text-muted-foreground">{d}</p>
+            </li>
+          ))}
+        </ol>
+
+        <div className="grid gap-4 lg:grid-cols-2">
+          <article className="surface p-5">
+            <p className="flex items-center gap-2 font-semibold text-emerald-700">
+              <CheckCircle2 className="size-4" aria-hidden /> Sí se puede decir
+            </p>
+            <div className="mt-3 flex flex-wrap gap-1.5">
+              {SI.map((x) => <Chip key={x} className="bg-emerald-500/10 text-emerald-800">{x}</Chip>)}
+            </div>
+          </article>
+          <article className="surface p-5">
+            <p className="flex items-center gap-2 font-semibold text-rose-700">
+              <XCircle className="size-4" aria-hidden /> Nunca decir
+            </p>
+            <div className="mt-3 flex flex-wrap gap-1.5">
+              {NO.map((x) => <Chip key={x} className="bg-rose-500/10 text-rose-800">{x}</Chip>)}
+            </div>
+          </article>
+        </div>
+
+        <div className="grid gap-4 md:grid-cols-3">
+          <article className="surface p-5">
+            <p className="font-semibold">Llamadas</p>
+            <p className="mt-1.5 text-sm text-muted-foreground">Validá que hablás con el titular antes de mencionar la deuda. Nunca dejes mensajes a familiares ni empleadores.</p>
+          </article>
+          <article className="surface p-5">
+            <p className="font-semibold">WhatsApp</p>
+            <p className="mt-1.5 text-sm text-muted-foreground">Informá siempre días y horarios de atención. Respondé dentro de las <strong className="text-foreground">2 horas</strong>.</p>
+          </article>
+          <article className="surface p-5">
+            <p className="font-semibold">Email</p>
+            <p className="mt-1.5 text-sm text-muted-foreground">Sin mayúsculas, sin «¡¡!!» y sin «URGENTE», «ULTIMÁTUM» o «LEGAL» en el asunto. Preferí «descuento» a «quita».</p>
+          </article>
+        </div>
+
+        <h3 className="pt-2 font-display text-xl">Objeciones frecuentes</h3>
+        <div className="grid gap-3 md:grid-cols-3">
+          {OBJECIONES.map(([o, r]) => (
+            <article key={o} className="surface p-4">
+              <p className="text-sm font-semibold">«{o}»</p>
+              <p className="mt-2 rounded-lg bg-secondary/70 px-3 py-2 text-sm">{r}</p>
+            </article>
+          ))}
+        </div>
+        <Clave>
+          Las plantillas del Plantillero tienen que respetar este protocolo. Si una plantilla no encaja con un caso, adaptala con estas pautas antes de enviarla.
+        </Clave>
+        <Link
+          to="/article/$slug"
+          params={{ slug: "protocolo-tono-naranja-x" }}
+          className="link-gold inline-flex items-center gap-1.5 text-sm font-medium"
+        >
+          Leer el protocolo completo (lectura obligatoria) <ArrowRight className="size-4" aria-hidden />
         </Link>
       </Seccion>
 
