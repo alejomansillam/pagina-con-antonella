@@ -164,6 +164,25 @@ const iso = (y: number, m: number, d: number) => `${y}-${pad(m + 1)}-${pad(d)}`;
 const fmt = (s: string) => s.split("-").reverse().join("/");
 const WEEK = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
 
+type Tipo = "feriado" | "cumple" | "vacaciones" | "evento";
+type Item = { tipo: Tipo; titulo: string; corto: string; detalle?: string | undefined; ev?: CalEvent };
+const ETIQUETA: Record<Tipo, string> = { feriado: "Feriado", cumple: "Cumpleaños", vacaciones: "Vacaciones", evento: "Evento" };
+const TONO: Record<Tipo, string> = {
+  feriado: "bg-rose-500/15 text-rose-800 dark:text-rose-300",
+  cumple: "bg-pink-500/15 text-pink-800 dark:text-pink-300",
+  vacaciones: "bg-emerald-500/15 text-emerald-800 dark:text-emerald-300",
+  evento: "bg-violet-500/15 text-violet-800 dark:text-violet-300",
+};
+/** Nombre de pila: «Pérez, Ana María» → Ana; «Ana Pérez» → Ana. */
+const pila = (n: string) => {
+  const base = n.includes(",") ? (n.split(",")[1] ?? n) : n;
+  return base.trim().split(/\s+/)[0] || n;
+};
+const DIAS = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"];
+const aFecha = (k: string) => new Date(+k.slice(0, 4), +k.slice(5, 7) - 1, +k.slice(8, 10));
+const fechaLarga = (k: string) => { const t = aFecha(k).toLocaleDateString("es-AR", { weekday: "long", day: "numeric", month: "long" }); return t.charAt(0).toUpperCase() + t.slice(1); };
+const diaCorto = (k: string) => { const d = aFecha(k); return `${DIAS[d.getDay()]} ${d.getDate()}`; };
+
 function toIso(v: unknown): string | null {
   if (v instanceof Date && !isNaN(v.getTime())) return iso(v.getFullYear(), v.getMonth(), v.getDate());
   if (typeof v === "number") { const d = XLSX.SSF.parse_date_code(v); return d ? iso(d.y, d.m - 1, d.d) : null; }
@@ -245,8 +264,50 @@ function Calendario() {
     setY(d.getFullYear()); setM(d.getMonth()); setSel(null);
   };
 
-  const selEv = sel ? eventsFor(sel) : null;
   const today = iso(now.getFullYear(), now.getMonth(), now.getDate());
+  const selKey = sel ?? today;
+
+  /** Todo lo de una fecha como etiquetas: feriado, cumpleaños, vacaciones y eventos. */
+  const itemsFor = (key: string): Item[] => {
+    const ev = eventsFor(key);
+    return [
+      ...(ev.holiday ? [{ tipo: "feriado" as const, titulo: ev.holiday, corto: ev.holiday }] : []),
+      ...ev.bdays.map((b) => ({ tipo: "cumple" as const, titulo: `Cumpleaños de ${b}`, corto: `🎂 ${pila(b)}` })),
+      ...ev.vac.map((v) => ({
+        tipo: "vacaciones" as const,
+        titulo: v.person_name,
+        corto: pila(v.person_name),
+        detalle: `Vacaciones del ${fmt(v.start_date)} al ${fmt(v.end_date)}${v.note ? ` · ${v.note}` : ""}`,
+      })),
+      ...ev.custom.map((e) => ({
+        tipo: "evento" as const,
+        titulo: `${KIND_ICON[e.kind] ?? "📌"} ${e.title}`,
+        corto: `${e.start_time ? fmtTime(e.start_time) + " " : ""}${e.title}`,
+        detalle: [when(e), e.note].filter(Boolean).join(" · ") || undefined,
+        ev: e,
+      })),
+    ];
+  };
+  const selItems = itemsFor(selKey);
+
+  // Próximos 30 días: el comienzo de cada cosa (no repite vacaciones día por día).
+  const proximos: { fecha: string; tipo: Tipo; titulo: string }[] = [];
+  {
+    const base = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    for (let i = 0; i <= 30 && proximos.length < 12; i++) {
+      const dt = new Date(base); dt.setDate(base.getDate() + i);
+      const key = iso(dt.getFullYear(), dt.getMonth(), dt.getDate());
+      for (const x of itemsFor(key)) {
+        if (x.tipo === "vacaciones") {
+          const v = vacs.find((q) => q.person_name === x.titulo && q.start_date <= key && q.end_date >= key);
+          if (v && v.start_date !== key && i > 0) continue;
+          proximos.push({ fecha: key, tipo: x.tipo, titulo: `${x.corto}, hasta el ${fmt(v?.end_date ?? key)}` });
+        } else if (x.tipo === "evento" && x.ev && x.ev.event_date !== key && i > 0) {
+          continue;
+        } else proximos.push({ fecha: key, tipo: x.tipo, titulo: x.titulo });
+      }
+    }
+  }
 
   return (
     <div className="space-y-8">
@@ -258,78 +319,108 @@ function Calendario() {
         </p>
       </header>
 
-      <section className="rounded-xl border border-border bg-card p-4 shadow-sm sm:p-6">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <Button variant="outline" size="icon" onClick={() => move(-1)} aria-label="Mes anterior"><ChevronLeft className="h-4 w-4" /></Button>
-            <h2 className="min-w-44 text-center font-display text-xl">{MONTHS[m]} {y}</h2>
-            <Button variant="outline" size="icon" onClick={() => move(1)} aria-label="Mes siguiente"><ChevronRight className="h-4 w-4" /></Button>
-            <Button variant="ghost" size="sm" onClick={() => { setY(now.getFullYear()); setM(now.getMonth()); setSel(iso(now.getFullYear(), now.getMonth(), now.getDate())); }}>Hoy</Button>
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <section className="rounded-xl border border-border bg-card p-4 shadow-sm sm:p-5">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <Button variant="outline" size="icon" onClick={() => move(-1)} aria-label="Mes anterior"><ChevronLeft className="h-4 w-4" /></Button>
+              <h2 className="min-w-44 text-center font-display text-xl">{MONTHS[m]} {y}</h2>
+              <Button variant="outline" size="icon" onClick={() => move(1)} aria-label="Mes siguiente"><ChevronRight className="h-4 w-4" /></Button>
+              <Button variant="ghost" size="sm" onClick={() => { setY(now.getFullYear()); setM(now.getMonth()); setSel(today); }}>Hoy</Button>
+            </div>
+            <div className="flex flex-wrap gap-1.5 text-[11px]">
+              {(["feriado", "cumple", "vacaciones", "evento"] as const).map((t) => (
+                <span key={t} className={cn("rounded px-1.5 py-0.5", TONO[t])}>{ETIQUETA[t]}</span>
+              ))}
+            </div>
           </div>
-          <div className="flex flex-wrap gap-3 text-xs text-muted-foreground">
-            <span>🇦🇷 Feriado</span><span>🎂 Cumpleaños</span><span>🏖️ Vacaciones</span><span>👥 Reunión</span><span>📌 Otro</span>
+          <div className="grid grid-cols-7 gap-1 text-center text-[11px] uppercase tracking-wider text-muted-foreground">
+            {WEEK.map((w) => <div key={w} className="py-1">{w}</div>)}
           </div>
-        </div>
-        <div className="grid grid-cols-7 gap-1 text-center text-[11px] uppercase tracking-wider text-muted-foreground">
-          {WEEK.map((w) => <div key={w} className="py-1">{w}</div>)}
-        </div>
-        <div className="grid grid-cols-7 gap-1">
-          {days.map((d, i) => {
-            if (!d) return <div key={i} />;
-            const ev = eventsFor(iso(y, m, d));
-            return (
-              <button
-                key={i}
-                onClick={() => setSel(ev.key)}
-                className={cn(
-                  "flex min-h-16 flex-col items-start rounded-md border p-1 text-left text-xs transition-colors hover:bg-secondary sm:min-h-24 sm:p-1.5",
-                  ev.holiday ? "border-destructive/40 bg-destructive/5" : "border-border",
-                  ev.key === today && "ring-2 ring-primary",
-                  sel === ev.key && "bg-secondary",
-                )}
-              >
-                <span className="font-semibold">{d}</span>
-                <span className="mt-0.5 flex flex-wrap gap-0.5 leading-none">
-                  {ev.holiday && <span title={ev.holiday}>🇦🇷</span>}
-                  {ev.bdays.length > 0 && <span title={ev.bdays.join(", ")}>🎂</span>}
-                  {ev.vac.length > 0 && <span title={ev.vac.map((v) => v.person_name).join(", ")}>🏖️{ev.vac.length > 1 ? ev.vac.length : ""}</span>}
-                  {ev.custom.map((e) => <span key={e.id} title={e.title}>{KIND_ICON[e.kind] ?? "📌"}</span>)}
-                </span>
-                <span className="mt-auto hidden w-full truncate text-[10px] text-muted-foreground sm:block">
-                  {ev.holiday ?? ev.custom[0]?.title ?? ev.bdays[0] ?? ev.vac[0]?.person_name ?? ""}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-        {selEv && (
-          <div className="mt-4 rounded-lg border border-border bg-secondary/40 p-4 text-sm">
-            <p className="font-semibold">{fmt(selEv.key)}</p>
-            {!selEv.holiday && !selEv.bdays.length && !selEv.vac.length && !selEv.custom.length && <p className="text-muted-foreground">Sin eventos.</p>}
-            {selEv.holiday && <p>🇦🇷 {selEv.holiday}</p>}
-            {selEv.bdays.map((b, i) => <p key={`${b}-${i}`}>🎂 Cumpleaños de {b}</p>)}
-            {selEv.vac.map((v) => <p key={v.id}>🏖️ {v.person_name} ({fmt(v.start_date)} – {fmt(v.end_date)}){v.note ? ` · ${v.note}` : ""}</p>)}
-            {selEv.custom.map((e) => (
-              <div key={e.id} className="flex items-center justify-between gap-2">
-                <p>{KIND_ICON[e.kind] ?? "📌"} {e.title}{when(e) ? ` · ${when(e)}` : ""}{e.note ? ` · ${e.note}` : ""}</p>
-                {editor && (
-                  <span className="flex gap-1">
-                    <Button variant="ghost" size="sm" aria-label="Editar evento" onClick={() => setEditing(e)}><Pencil className="h-4 w-4" /></Button>
-                    <Button variant="ghost" size="sm" aria-label="Eliminar evento" onClick={async () => {
-                      if (!confirm(`¿Eliminar «${e.title}»?`)) return;
-                      const error = await removeEvent(e);
-                      if (error) { toast.error(error.message); return; }
-                      toast.success("Evento eliminado");
-                      qc.invalidateQueries({ queryKey: ["calendar_events"] });
-                      qc.invalidateQueries({ queryKey: ["announcements"] });
-                    }}><Trash2 className="h-4 w-4" /></Button>
+          <div className="grid grid-cols-7 gap-1">
+            {days.map((d, i) => {
+              if (!d) return <div key={i} />;
+              const key = iso(y, m, d);
+              const items = itemsFor(key);
+              const finde = i % 7 >= 5;
+              return (
+                <button
+                  key={i}
+                  onClick={() => setSel(key)}
+                  aria-label={`${d} de ${MONTHS[m]}${items.length ? `: ${items.map((x) => x.titulo).join(", ")}` : ""}`}
+                  className={cn(
+                    "flex min-h-24 flex-col items-stretch gap-0.5 rounded-md border p-1.5 text-left text-xs transition-colors hover:bg-secondary",
+                    finde ? "border-border/60 bg-secondary/30" : "border-border",
+                    sel === key && "border-primary bg-primary/5",
+                  )}
+                >
+                  <span className={cn("flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold", key === today && "bg-primary text-primary-foreground")}>{d}</span>
+                  <span className="flex flex-col gap-0.5">
+                    {items.slice(0, 3).map((x, j) => (
+                      <span key={j} title={x.titulo} className={cn("truncate rounded px-1 py-px text-[11px] leading-tight", TONO[x.tipo])}>{x.corto}</span>
+                    ))}
+                    {items.length > 3 && <span className="px-1 text-[11px] text-muted-foreground">+{items.length - 3} más</span>}
                   </span>
-                )}
-              </div>
-            ))}
+                </button>
+              );
+            })}
           </div>
-        )}
-      </section>
+        </section>
+
+        <aside className="space-y-4">
+          <section className="rounded-xl border border-border bg-card p-4 shadow-sm">
+            <p className="text-[11px] uppercase tracking-[0.14em] text-muted-foreground">{selKey === today ? "Hoy" : "Día elegido"}</p>
+            <h3 className="font-display text-lg">{fechaLarga(selKey)}</h3>
+            <ul className="mt-3 space-y-2">
+              {selItems.length === 0 && <li className="text-sm text-muted-foreground">Sin eventos.</li>}
+              {selItems.map((x, j) => (
+                <li key={j} className="flex items-start justify-between gap-2 text-sm">
+                  <div className="min-w-0">
+                    <span className={cn("mr-1.5 rounded px-1.5 py-0.5 text-[11px]", TONO[x.tipo])}>{ETIQUETA[x.tipo]}</span>
+                    <span className="font-medium">{x.titulo}</span>
+                    {x.detalle && <p className="mt-0.5 text-xs text-muted-foreground">{x.detalle}</p>}
+                  </div>
+                  {editor && x.ev && (
+                    <span className="flex shrink-0">
+                      <Button variant="ghost" size="sm" aria-label="Editar evento" onClick={() => setEditing(x.ev!)}><Pencil className="h-4 w-4" /></Button>
+                      <Button variant="ghost" size="sm" aria-label="Eliminar evento" onClick={async () => {
+                        const e = x.ev!;
+                        if (!confirm(`¿Eliminar «${e.title}»?`)) return;
+                        const error = await removeEvent(e);
+                        if (error) { toast.error(error.message); return; }
+                        toast.success("Evento eliminado");
+                        qc.invalidateQueries({ queryKey: ["calendar_events"] });
+                        qc.invalidateQueries({ queryKey: ["announcements"] });
+                      }}><Trash2 className="h-4 w-4" /></Button>
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          <section className="rounded-xl border border-border bg-card p-4 shadow-sm">
+            <h3 className="font-display text-lg">Próximos 30 días</h3>
+            <ul className="mt-2 divide-y divide-border">
+              {proximos.length === 0 && <li className="py-2 text-sm text-muted-foreground">Nada programado.</li>}
+              {proximos.map((p, j) => (
+                <li key={j}>
+                  <button
+                    className="flex w-full items-start gap-3 py-2 text-left text-sm hover:bg-secondary/50"
+                    onClick={() => { setY(+p.fecha.slice(0, 4)); setM(+p.fecha.slice(5, 7) - 1); setSel(p.fecha); }}
+                  >
+                    <span className="w-12 shrink-0 text-xs text-muted-foreground">{diaCorto(p.fecha)}</span>
+                    <span className="min-w-0">
+                      <span className={cn("mr-1.5 rounded px-1.5 py-0.5 text-[11px]", TONO[p.tipo])}>{ETIQUETA[p.tipo]}</span>
+                      {p.titulo}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        </aside>
+      </div>
 
       {editor && (
         <EventForm
