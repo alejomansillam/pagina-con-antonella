@@ -4,13 +4,13 @@ import { z } from "zod";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, Pencil, Plus, RefreshCw, Trash2, Upload } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
-import { syncVacationsFromDrive } from "@/lib/vacations.functions";
+import { syncVacationsFromDrive, vacacionesEnVivo } from "@/lib/vacations.functions";
 import * as XLSX from "xlsx";
 import { toast } from "sonner";
 
 import { supabase } from "@/integrations/supabase/client";
 import { canEdit, myRolesQuery } from "@/lib/roles";
-import { MONTHS, staffDirectoryQuery } from "@/lib/staff";
+import { MONTHS, collectBirthdays, fichaQuery, normNombre, staffDirectoryQuery } from "@/lib/staff";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
@@ -34,12 +34,12 @@ export const Route = createFileRoute("/_authenticated/calendario")({
 });
 
 
-type Vac = { id: string; person_name: string; start_date: string; end_date: string; status: string; note: string | null; priority: string | null; team: string | null };
+type Vac = { id: string; person_name: string; start_date: string; end_date: string; status: string; note: string | null; priority: string | null; team: string | null; source?: string | null };
 
 const vacQuery = {
   queryKey: ["vacations"] as const,
   queryFn: async (): Promise<Vac[]> => {
-    const { data, error } = await supabase.from("vacations").select("id, person_name, start_date, end_date, status, note, priority, team").order("start_date");
+    const { data, error } = await supabase.from("vacations").select("id, person_name, start_date, end_date, status, note, priority, team, source").order("start_date");
     if (error) throw error;
     return (data ?? []) as Vac[];
   },
@@ -179,8 +179,33 @@ function Calendario() {
   const qc = useQueryClient();
   const { data: roles = [] } = useQuery(myRolesQuery);
   const editor = canEdit(roles);
-  const { data: vacs = [] } = useQuery(vacQuery);
+  const { data: vacsDb = [] } = useQuery(vacQuery);
   const { data: staff = [] } = useQuery(staffDirectoryQuery);
+  const { data: ficha = null } = useQuery(fichaQuery);
+  const leerVacaciones = useServerFn(vacacionesEnVivo);
+  const { data: vivo, isError: vivoError } = useQuery({
+    queryKey: ["vacaciones_en_vivo"],
+    queryFn: () => leerVacaciones(),
+    staleTime: 10 * 60_000,
+    retry: false,
+  });
+  // Vacaciones: la planilla de Drive en vivo (igual que Novedades) + lo cargado a mano.
+  // Si la planilla no responde, se usa lo último sincronizado en la base.
+  const vacs = useMemo<Vac[]>(() => {
+    const manual = vacsDb.filter((v) => v.source !== "drive");
+    const drive: Vac[] = vivo && !vivoError
+      ? vivo.map((v, i) => ({ id: `drive-${i}`, person_name: v.person_name, start_date: v.start_date, end_date: v.end_date, status: v.status, note: null, priority: null, team: v.team, source: "drive" }))
+      : vacsDb.filter((v) => v.source === "drive");
+    const seen = new Set<string>();
+    return [...drive, ...manual]
+      .filter((v) => { const k = `${normNombre(v.person_name)}|${v.start_date}|${v.end_date}`; if (seen.has(k)) return false; seen.add(k); return true; })
+      .sort((a, b) => a.start_date.localeCompare(b.start_date));
+  }, [vacsDb, vivo, vivoError]);
+  // Cumpleaños sin duplicados (misma persona cargada dos veces en el directorio).
+  const cumples = useMemo(() => {
+    const seen = new Set<string>();
+    return collectBirthdays(staff, ficha).filter((b) => { const k = `${normNombre(b.name)}|${b.day}|${b.month}`; if (seen.has(k)) return false; seen.add(k); return true; });
+  }, [staff, ficha]);
   const now = new Date();
   const { fecha } = Route.useSearch();
   const [y, setY] = useState(fecha ? +fecha.slice(0, 4) : now.getFullYear());
@@ -201,14 +226,17 @@ function Calendario() {
     return [...Array(first).fill(null), ...Array.from({ length: n }, (_, i) => i + 1)];
   }, [y, m]);
 
-  const eventsFor = (d: number) => {
-    const key = iso(y, m, d);
+  // Eventos de una fecha cualquiera (no depende del mes que se está mirando).
+  const eventsFor = (key: string) => {
+    const d = +key.slice(8, 10), mo = +key.slice(5, 7);
+    const custom = customEvents.filter((e) => e.event_date <= key && (e.end_date ?? e.event_date) >= key && e.kind !== "cumpleanos");
+    const feriadoManual = customEvents.find((e) => e.kind === "feriado" && e.event_date <= key && (e.end_date ?? e.event_date) >= key);
     return {
       key,
-      holiday: HOLIDAYS[key],
-      bdays: staff.filter((s) => s.birth_day === d && s.birth_month === m + 1).map((s) => s.nickname || s.full_name),
+      holiday: HOLIDAYS[key] ?? feriadoManual?.title,
+      bdays: cumples.filter((b) => b.day === d && b.month === mo).map((b) => b.name),
       vac: vacs.filter((v) => v.start_date <= key && v.end_date >= key),
-      custom: customEvents.filter((e) => e.event_date <= key && (e.end_date ?? e.event_date) >= key),
+      custom: custom.filter((e) => e.kind !== "feriado"),
     };
   };
 
@@ -217,7 +245,7 @@ function Calendario() {
     setY(d.getFullYear()); setM(d.getMonth()); setSel(null);
   };
 
-  const selEv = sel ? eventsFor(+sel.slice(8)) : null;
+  const selEv = sel ? eventsFor(sel) : null;
   const today = iso(now.getFullYear(), now.getMonth(), now.getDate());
 
   return (
@@ -236,7 +264,7 @@ function Calendario() {
             <Button variant="outline" size="icon" onClick={() => move(-1)} aria-label="Mes anterior"><ChevronLeft className="h-4 w-4" /></Button>
             <h2 className="min-w-44 text-center font-display text-xl">{MONTHS[m]} {y}</h2>
             <Button variant="outline" size="icon" onClick={() => move(1)} aria-label="Mes siguiente"><ChevronRight className="h-4 w-4" /></Button>
-            <Button variant="ghost" size="sm" onClick={() => { setY(now.getFullYear()); setM(now.getMonth()); }}>Hoy</Button>
+            <Button variant="ghost" size="sm" onClick={() => { setY(now.getFullYear()); setM(now.getMonth()); setSel(iso(now.getFullYear(), now.getMonth(), now.getDate())); }}>Hoy</Button>
           </div>
           <div className="flex flex-wrap gap-3 text-xs text-muted-foreground">
             <span>🇦🇷 Feriado</span><span>🎂 Cumpleaños</span><span>🏖️ Vacaciones</span><span>👥 Reunión</span><span>📌 Otro</span>
@@ -248,7 +276,7 @@ function Calendario() {
         <div className="grid grid-cols-7 gap-1">
           {days.map((d, i) => {
             if (!d) return <div key={i} />;
-            const ev = eventsFor(d);
+            const ev = eventsFor(iso(y, m, d));
             return (
               <button
                 key={i}
@@ -279,7 +307,7 @@ function Calendario() {
             <p className="font-semibold">{fmt(selEv.key)}</p>
             {!selEv.holiday && !selEv.bdays.length && !selEv.vac.length && !selEv.custom.length && <p className="text-muted-foreground">Sin eventos.</p>}
             {selEv.holiday && <p>🇦🇷 {selEv.holiday}</p>}
-            {selEv.bdays.map((b) => <p key={b}>🎂 Cumpleaños de {b}</p>)}
+            {selEv.bdays.map((b, i) => <p key={`${b}-${i}`}>🎂 Cumpleaños de {b}</p>)}
             {selEv.vac.map((v) => <p key={v.id}>🏖️ {v.person_name} ({fmt(v.start_date)} – {fmt(v.end_date)}){v.note ? ` · ${v.note}` : ""}</p>)}
             {selEv.custom.map((e) => (
               <div key={e.id} className="flex items-center justify-between gap-2">
@@ -326,8 +354,8 @@ function Calendario() {
                   <p className="text-muted-foreground">{fmt(v.start_date)} – {fmt(v.end_date)} · {v.status}{v.priority ? ` · Prioridad: ${v.priority}` : ""}</p>
                   {v.note && <p className="text-xs text-muted-foreground">{v.note}</p>}
                 </div>
-                {editor && (
-                  <Button variant="ghost" size="sm" onClick={async () => {
+                {editor && v.source !== "drive" && (
+                  <Button variant="ghost" size="sm" aria-label="Eliminar período" onClick={async () => {
                     const { error } = await supabase.from("vacations").delete().eq("id", v.id);
                     if (error) { toast.error(error.message); return; }
                     toast.success("Eliminado");
@@ -404,7 +432,7 @@ function VacationAdmin({ onChange }: { onChange: () => void }) {
     if (!confirm(`Se reemplazará el cronograma con ${rows.length} registros. ¿Continuar?`)) return;
     const del = await supabase.from("vacations").delete().not("id", "is", null);
     if (del.error) { toast.error(del.error.message); return; }
-    const { error } = await supabase.from("vacations").insert(rows.map(({ id: _id, ...r }) => r));
+    const { error } = await supabase.from("vacations").insert(rows.map(({ id: _id, source: _s, ...r }) => r));
     if (error) { toast.error(error.message); return; }
     toast.success(`${rows.length} períodos cargados`);
     onChange();
