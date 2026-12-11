@@ -28,58 +28,73 @@ export const Route = createFileRoute("/_authenticated/plantillas")({
 
 const CBU = "0070076420000010396951";
 
-const VERIF = "\n\nPuede verificar la autenticidad de nuestro estudio ingresando a nuestra web oficial: www.mansillayasoc.com.ar";
+// Protocolo de tono de voz Naranja X (mora tardía): identificación inicial, trato de vos,
+// sin DNI ni apellido, 1–2 opciones con plazo, urgencia sin amenaza y cierre con los
+// días, horarios y canales del ESTUDIO (no los de Naranja X).
+const ID = "Hola [NOMBRE], soy [GESTOR] del Estudio Mansilla Garzón & Asoc. y te escribo en representación de Naranja X.";
+
+const CIERRE =
+  "\n\nTe atendemos de lunes a viernes de 9 a 19 h y los sábados de 9 a 13 h." +
+  "\n📲 WhatsApp: https://wa.me/5493517685032" +
+  "\n📞 (0351) 424-2424 / 517-6885 / 530-2118" +
+  "\nPodés verificar nuestro estudio en www.mansillayasoc.com.ar";
+
+const PAGO =
+  "El pago se hace *únicamente por transferencia*:\nCBU: " + CBU + "\nTitular: TARJETA NARANJA S.A.\nBanco: Galicia\n\n" +
+  "Puede transferir otra persona, siempre que su cuenta no registre ni haya registrado saldos con Naranja X. " +
+  "Para imputar el pago, mandanos por este medio la foto del comprobante y el número de DNI del titular de la cuenta que transfiere (sin puntos ni espacios). No hace falta foto del DNI.\n\n" +
+  "*Medios NO habilitados:* Rapipago, Pago Fácil con DNI, Pago Mis Cuentas y pagos con tarjeta. Los pagos por estos medios no pueden imputarse al acuerdo.";
 
 const T = [
-  { g: "Primer contacto", t: "Presentación y sondeo", x: "Hola [NOMBRE], te escribimos desde el Estudio Mansilla Garzón & Asoc. en representación de Naranja X. Queremos ayudarte a regularizar tu cuenta. ¿Qué monto mensual podrías abonar? Indicanos también la fecha exacta en la que podrías hacer el primer pago." + VERIF },
-  { g: "Primer contacto", t: "Definición en el día", x: "[NOMBRE], para mantener las condiciones ofrecidas necesitamos que nos confirmes hoy el plan elegido y la fecha de pago. Quedamos atentos." + VERIF },
-  { g: "Acuerdo y pago", t: "Formalización del acuerdo", x: "Queda formalizado el acuerdo a nombre de [NOMBRE], DNI [DNI]: [N° CUOTAS] cuotas fijas de $[MONTO], con vencimiento el día [DÍA] de cada mes a partir de [MES].\n\nEl pago se realiza *únicamente por transferencia* al CBU " + CBU + " a nombre de *TARJETA NARANJA S.A.* (Banco Galicia).\n\nPuede transferir un tercero si su cuenta no tiene deudas con Naranja X. Enviá foto legible del comprobante y DNI del titular de la cuenta que transfiere.\n\n*No habilitados:* Rapipago, Pago Fácil por DNI, Pago Mis Cuentas ni pagos con tarjeta." + VERIF },
-  { g: "Acuerdo y pago", t: "Datos bancarios", x: "El pago se realiza exclusivamente por transferencia al CBU " + CBU + " a nombre de *TARJETA NARANJA S.A.* (Banco Galicia), desde cualquier app bancaria, homebanking o billetera virtual." },
-  { g: "Seguimiento", t: "Recordatorio anticipado (5 días)", x: "Hola [NOMBRE], te recordamos que el [FECHA] vence el pago acordado de $[MONTO]. Si tenés alguna duda, escribinos. La fecha pactada es el límite para mantener el acuerdo." },
-  { g: "Seguimiento", t: "Día del vencimiento", x: "[NOMBRE], hoy vence tu pago de $[MONTO]. Cuando lo realices, enviános la foto del comprobante para imputarlo. ¡Gracias!" },
-  { g: "Seguimiento", t: "Reclamo de comprobante", x: "[NOMBRE], no recibimos el comprobante del pago de hoy. Por favor envialo a la brevedad. La falta de respuesta se computa operativamente como negativa de pago." },
-  { g: "Atraso", t: "Incumplimiento temprano (24 hs)", x: "[NOMBRE], registramos que no se realizó el pago acordado. Tenés 24 hs hábiles para regularizarlo; de lo contrario el acuerdo pierde vigencia y se exigirá el saldo total sin bonificaciones." },
-  { g: "Atraso", t: "Pago con interés por atraso", x: "En razón del atraso transcurrido, el pago debe abonarse con interés. Consultá el monto actualizado antes de realizar la transferencia." },
-  { g: "Prejudicial", t: "Último aviso", x: "*ÚLTIMO AVISO PREJUDICIAL* — [NOMBRE], DNI [DNI]: si no regularizás hoy, el convenio quedará sin efecto de forma irrevocable, con reliquidación total del saldo, intereses punitorios y costas, sin posibilidad de nuevos planes." },
-  { g: "Prejudicial", t: "Baja del acuerdo", x: "Te informamos que el acuerdo fue dado de baja por incumplimiento. Se pierden los beneficios otorgados, se exige el saldo íntegro actualizado y la situación se informa a BCRA y Veraz, quedando habilitada la vía ejecutiva." },
-  { g: "Contado", t: "Oferta de cancelación", x: "[NOMBRE], tenemos una oferta especial: cancelación en un pago único de $[MONTO], con quita total de intereses y bonificación sobre capital. Vigencia improrrogable hasta el [FECHA]. Confirmanos antes de transferir para aplicar la quita." },
-  { g: "Soporte", t: "Comprobante recibido", x: "¡Gracias [NOMBRE]! Recibimos tu comprobante. Vamos a verificar la acreditación y te confirmamos." },
+  { g: "Primer contacto", t: "Presentación y sondeo", x: ID + "\n\nTu cuenta tiene un saldo pendiente y queremos ayudarte a regularizarla con una opción que se adapte a tus posibilidades. ¿Qué monto por mes podrías abonar y en qué fecha podrías hacer el primer pago?" + CIERRE },
+  { g: "Primer contacto", t: "Definición en el día", x: ID + "\n\nLas condiciones que te ofrecimos están vigentes hasta hoy. Si nos confirmás el plan elegido y la fecha de pago, lo dejamos registrado y mantenés el beneficio." + CIERRE },
+  { g: "Acuerdo y pago", t: "Formalización del acuerdo", x: "[NOMBRE], te confirmamos el acuerdo para regularizar tu cuenta Naranja X:\n*[N° CUOTAS] cuotas fijas de $[MONTO], con vencimiento el día [DÍA] de cada mes a partir de [MES].*\n\n" + PAGO + CIERRE },
+  { g: "Acuerdo y pago", t: "Datos bancarios", x: "Podés pagar por transferencia al CBU " + CBU + " a nombre de *TARJETA NARANJA S.A.* (Banco Galicia), desde cualquier app bancaria, homebanking o billetera virtual. Cuando lo hagas, mandanos la foto del comprobante." + CIERRE },
+  { g: "Seguimiento", t: "Recordatorio anticipado (5 días)", x: ID + "\n\nTe recordamos que el [FECHA] vence la cuota de $[MONTO] de tu acuerdo. Pagando en fecha mantenés todos los beneficios del plan. Si tenés alguna duda, escribinos." + CIERRE },
+  { g: "Seguimiento", t: "Día del vencimiento", x: ID + "\n\nHoy vence la cuota de $[MONTO] de tu acuerdo. Cuando hagas la transferencia, mandanos la foto del comprobante así la imputamos. ¡Gracias!" + CIERRE },
+  { g: "Seguimiento", t: "Reclamo de comprobante", x: ID + "\n\nTodavía no recibimos el comprobante de la cuota que vencía hoy. Si ya pagaste, mandanos la foto así la imputamos y tu acuerdo queda al día. Si tuviste algún inconveniente, contanos y vemos cómo seguir." + CIERRE },
+  { g: "Atraso", t: "Incumplimiento temprano (24 hs)", x: ID + "\n\nNo registramos el pago de la cuota acordada. Para mantener tu acuerdo y sus beneficios, necesitamos que lo regularices dentro de las próximas 24 h hábiles. Si tuviste un inconveniente, contanos y buscamos la forma de resolverlo." + CIERRE },
+  { g: "Atraso", t: "Pago con interés por atraso", x: "Como pasaron algunos días desde el vencimiento, la cuota tiene un interés por atraso. Antes de transferir, consultanos el monto actualizado así la abonás correcta y queda imputada." + CIERRE },
+  { g: "Prejudicial", t: "Aviso final del acuerdo", x: ID + "\n\nTu acuerdo tiene pendiente la cuota de $[MONTO] y hoy es el último día para regularizarla y mantenerlo vigente. Tenés dos opciones:\n1) Abonar hoy la cuota de $[MONTO].\n2) Si hoy no podés, contanos qué monto podés pagar y en qué fecha, así lo evaluamos.\nSi no tenemos novedades, el acuerdo pierde vigencia junto con sus beneficios." + CIERRE },
+  { g: "Prejudicial", t: "Baja del acuerdo", x: ID + "\n\nComo no se registraron los pagos pactados, el acuerdo quedó sin efecto y se perdieron los beneficios que incluía. Tu cuenta sigue con un saldo pendiente de $[MONTO] y todavía podés regularizarla. Contanos cuánto podrías pagar y en qué fecha, y revisamos juntos una nueva propuesta." + CIERRE },
+  { g: "Contado", t: "Propuesta de cancelación", x: ID + "\n\nNaranja X habilitó para tu cuenta la posibilidad de cancelar el saldo en un único pago de $[MONTO], con descuento sobre los intereses y bonificación sobre el capital. La propuesta está disponible hasta el [FECHA]. Si te interesa, confirmanos antes de transferir así aplicamos el descuento." + CIERRE },
+  { g: "Soporte", t: "Comprobante recibido", x: "¡Gracias, [NOMBRE]! Recibimos tu comprobante. Vamos a verificar la acreditación y te confirmamos por este medio." + CIERRE },
   { g: "Nota GM", t: "Nota de acuerdo en GM", x: "Propue: acuerdo [N° CUOTAS] x $[MONTO], vto día [DÍA] desde [MES]. Entrega inicial $[MONTO] el [FECHA]. Enviado CBU y condiciones por Chattigo. Seguimiento día -5." },
-  { g: "Primer contacto", t: "Primera vuelta", x: "Buenas tardes Sr/a. [NOMBRE]. Le habla [GESTOR] de Estudio Jurídico Mansilla.\nLe informamos que su situación pendiente con Naranja X fue ingresada a nuestro estudio el [FECHA INGRESO] debido a que no se han registrado pagos desde [MES ÚLTIMO PAGO].\nA consecuencia de esto tenemos instrucciones de gestionar la misma a los fines de llegar a un acuerdo pre-judicial y evitar el pase a una instancia superior.\n\n*El total adeudado es de $[MONTO], y tiene la oportunidad de saldar su situación con una quita pre-aprobada por la entidad NARANJA X, por un total de $[MONTO CONTADO] o bien hasta 3 cuotas de $[MONTO CUOTA]*\n\nEn el caso de no poder acceder a alguna de estas propuestas indique sus posibilidades de pago para poder analizarlas y, en base a su total adeudado, ver qué opciones podemos ofrecerle.\nLe sugerimos tomar una decisión inmediata para evitar que su situación se agrave aún más.\n¿Cómo procederá?" + VERIF },
-  { g: "Negociación", t: "Pide más cuotas", x: "Buenas tardes Sr/a. [NOMBRE], le habla [GESTOR] de Estudio Jurídico Mansilla en virtud de su situación pendiente con Naranja X, intento comunicarme pero no logro contacto.\nAl estar en instancia pre-judicial, las opciones de financiación son limitadas, ya que la entidad busca resolver la situación en el menor plazo posible. Por favor, indíqueme cuánto podría abonar de forma inmediata para evaluar alternativas acordes al total adeudado." },
-  { g: "Negociación", t: "Sin trabajo (embargo)", x: "Comprendemos, sin embargo, la falta de empleo no lo exime de responsabilidad sobre la deuda, ya que se trata de una obligación asumida por usted. En caso de no regularizar, se procederá con las medidas legales correspondientes, que podrían incluir el embargo de haberes, cuentas bancarias o bienes registrables.\nPor favor, infórmenos si tiene intención de regularizar y, en ese caso, qué monto podría abonar de forma mensual e inmediata para ser evaluado por el área legal." },
-  { g: "Negociación", t: "Sin trabajo (derivación)", x: "Buenas tardes Sr/a. [NOMBRE]. Entendemos su situación, sin embargo queremos recordarle que el momento para llegar a un acuerdo es ahora, ya que el plazo de mediación es limitado.\nEs fundamental que nos indique concretamente cómo tiene pensado resolver su situación a la brevedad. En caso de no contar con una respuesta concreta que incluya al menos un monto que pueda abonar, la deuda será derivada a la próxima instancia, con los costos que eso implica.\nQuedo atenta a su respuesta para ayudarle a evitar la instancia judicial y encontrar una solución." },
-  { g: "Negociación", t: "Monto desproporcionado", x: "Actualmente su deuda es de $[MONTO], el monto que nos indica es sumamente desproporcionado, a la entidad le resulta más conveniente avanzar directamente a la instancia superior.\nSin embargo, se le ofrece de manera excepcional una alternativa para evitar la derivación:\n*[N° CUOTAS] cuotas de $[MONTO CUOTA], cancelando por un total de $[MONTO TOTAL], con quita de intereses incluida*\nEsta propuesta estará disponible únicamente si abona hasta el día *[FECHA]*\n¿Acepta proceder por esta opción? Quedo a la espera de su respuesta." },
-  { g: "Negociación", t: "Pide abonar otro mes (seña)", x: "Comprendo que tiene intenciones de acceder a un acuerdo el mes próximo, pero para poder solicitar la prórroga y asegurar que su deuda siga en instancia pre-judicial, necesitamos dejar constancia del compromiso mediante un anticipo a modo de seña.\nLe consulto: ¿cuánto puede abonar de manera inmediata?\nCon ese dato, podemos evaluar alternativas.\nAguardamos su respuesta para avanzar." },
-  { g: "Acuerdo y pago", t: "Acepta acuerdo", x: "En breve le enviaré el acuerdo junto con los datos bancarios correspondientes.\nEl pago debe realizarse por transferencia a un CBU habilitado por Naranja X para el cobro de deudas pre-judicializadas. La cuenta destino estará a nombre de *TARJETA NARANJA SA*, por lo que podrá verificar que el dinero ingresará directamente a la entidad. El pago puede realizarse desde cualquier app bancaria, homebanking o billetera virtual.\nEs fundamental que se cumpla con lo acordado en tiempo y forma, ya que en caso de incumplimiento del plan, nos veríamos forzados a dar de baja lo acordado.\nLe pido que lea detalladamente el acuerdo, ya que en él encontrará toda la información relevante, así como los medios NO habilitados para el pago, para evitar que pierda lo abonado.\nQuedo a disposición para cualquier consulta." + VERIF },
-  { g: "Acuerdo y pago", t: "Acuerdo con anticipo", x: "[NOMBRE] DU [DNI], le recuerdo lo acordado:\n*[N° CUOTAS] cuotas de $[MONTO] con vencimiento los días [DÍA] de cada mes, a partir de [MES], debiendo abonar previamente un anticipo de $[ANTICIPO] el día [FECHA ANTICIPO], el cual será restado de su primer cuota*\n\nMEDIO DE PAGO: Transferencia a cuenta Naranja X\nCBU: " + CBU + "\nTitular: Tarjeta Naranja S.A.\nBanco: Galicia\n\n⚠️ IMPORTANTE: El pago puede ser realizado por un tercero, siempre que la cuenta bancaria desde la cual se efectúe la transferencia no registre ni haya registrado anteriormente una deuda con la entidad.\nPara imputar correctamente el pago, deberá enviar por este medio la foto del comprobante de transferencia y el número de DNI del titular de la cuenta desde la cual se realizó la transferencia, escrito sin puntos ni espacios. No es necesario enviar foto del DNI.\n\nMEDIOS NO HABILITADOS: Rapipago, Pago Mis Cuentas, Pago Fácil con DNI y pagos con tarjeta.\nEl Estudio no se responsabiliza por pagos realizados mediante medios no habilitados o de manera incorrecta.\n\nConsultas:\n0351-4242424 / 0351-155684731 / 0351-153964745" + VERIF },
+  { g: "Primer contacto", t: "Primera vuelta", x: ID + "\n\nTu cuenta tiene un saldo pendiente desde [MES ÚLTIMO PAGO] y fue asignada a nuestro estudio el [FECHA INGRESO] para ayudarte a regularizarla.\n\nHoy tenés estas opciones, con descuento habilitado por Naranja X:\n*1) Un único pago de $[MONTO CONTADO]* (saldo total: $[MONTO])\n*2) Hasta 3 cuotas de $[MONTO CUOTA]*\n\nLas condiciones están vigentes hasta el [FECHA]. Si ninguna se ajusta a tus posibilidades, contanos cuánto podrías pagar y lo evaluamos. ¿Con cuál querés avanzar?" + CIERRE },
+  { g: "Negociación", t: "Pide más cuotas", x: ID + "\n\nIntentamos comunicarnos con vos por el saldo pendiente de tu cuenta. En esta etapa las opciones de financiación son más acotadas, porque Naranja X busca resolver la situación en el menor plazo posible. Contanos cuánto podrías abonar ahora y armamos una propuesta acorde a tu saldo." + CIERRE },
+  { g: "Negociación", t: "Sin trabajo (compromiso)", x: "Entendemos que estás pasando un momento difícil y queremos ayudarte. Aunque hoy no tengas trabajo, es importante dejar un acuerdo armado para que tu situación no se complique más adelante. Contanos qué monto podrías abonar por mes, aunque sea menor, y desde qué fecha, así lo evaluamos." + CIERRE },
+  { g: "Negociación", t: "Sin trabajo (plazo)", x: "Entendemos tu situación. Este es un buen momento para resolverlo: la etapa de gestión con nuestro estudio tiene un plazo limitado y hoy todavía podemos ofrecerte alternativas. Necesitamos que nos indiques un monto, aunque sea mínimo, y una fecha de pago, así armamos tu propuesta antes del [FECHA]." + CIERRE },
+  { g: "Negociación", t: "Monto insuficiente", x: "Gracias por tu propuesta. Con un saldo de $[MONTO], ese importe no alcanza para que Naranja X apruebe el acuerdo. Te proponemos esta alternativa:\n*[N° CUOTAS] cuotas de $[MONTO CUOTA], por un total de $[MONTO TOTAL], con descuento de intereses incluido.*\nEstá disponible si abonás la primera cuota hasta el *[FECHA]*. ¿Te sirve? Si no, contanos cuánto más podrías sumar y lo revisamos." + CIERRE },
+  { g: "Negociación", t: "Pide abonar otro mes (seña)", x: "Entendemos que te queda mejor empezar el mes que viene. Para pedir la prórroga y mantener tu cuenta en esta etapa, necesitamos registrar tu compromiso con un anticipo a modo de seña. ¿Cuánto podrías abonar en estos días? Con ese dato armamos la propuesta." + CIERRE },
+  { g: "Acuerdo y pago", t: "Acepta acuerdo", x: "¡Excelente, [NOMBRE]! En breve te enviamos el acuerdo con los datos bancarios.\nEl pago se hace por transferencia a una cuenta a nombre de *TARJETA NARANJA SA*, así podés verificar que el dinero ingresa directamente a la entidad. Podés pagar desde cualquier app bancaria, homebanking o billetera virtual.\nEs importante que pagues cada cuota en la fecha acordada: así mantenés el acuerdo y sus beneficios.\nLeé el acuerdo con atención: ahí están todos los datos y los medios de pago que NO están habilitados, para que no pierdas lo que abones." + CIERRE },
+  { g: "Acuerdo y pago", t: "Acuerdo con anticipo", x: "[NOMBRE], te recordamos lo acordado:\n*[N° CUOTAS] cuotas de $[MONTO] con vencimiento el día [DÍA] de cada mes a partir de [MES], con un anticipo previo de $[ANTICIPO] el día [FECHA ANTICIPO], que se descuenta de tu primera cuota.*\n\n" + PAGO + CIERRE },
 ];
 
-const ACUERDO_OFICIAL = `Le envío el acuerdo de pago:
+const ACUERDO_OFICIAL = `Hola [NOMBRE], te enviamos el acuerdo para regularizar tu cuenta Naranja X:
 
 [X] cuotas de $[X], con vencimiento el día [X] de cada mes, a partir de [X].
 
 MEDIO DE PAGO: Transferencia a cuenta Naranja X
 
-CBU: 0070076420000010396951
+CBU: ${CBU}
 
 Titular: Tarjeta Naranja S.A.
 
 Banco: Galicia
 
-IMPORTANTE: El pago puede ser realizado por un tercero, siempre que la cuenta bancaria desde la cual se efectúe la transferencia no registre ni haya registrado anteriormente una deuda con la entidad.
+IMPORTANTE: Puede transferir otra persona, siempre que su cuenta no registre ni haya registrado saldos con Naranja X.
 
-Para imputar correctamente el pago, deberá enviar por este medio la foto del comprobante de transferencia y el número de DNI del titular de la cuenta desde la cual se realizó la transferencia, escrito sin puntos ni espacios. No es necesario enviar foto del DNI.
+Para imputar el pago, mandanos por este medio la foto del comprobante y el número de DNI del titular de la cuenta que transfiere (sin puntos ni espacios). No hace falta foto del DNI.
 
-MEDIOS NO HABILITADOS: Rapipago, Pago Mis Cuentas, Pago Fácil con DNI y pagos con tarjeta.
+MEDIOS NO HABILITADOS: Rapipago, Pago Mis Cuentas, Pago Fácil con DNI y pagos con tarjeta. Los pagos por estos medios, o hechos de otra forma, no pueden imputarse al acuerdo.
 
-Puede verificar la autenticidad de nuestro estudio ingresando a nuestra web oficial: www.mansillayasoc.com.ar
+Pagando cada cuota en fecha mantenés el acuerdo y sus beneficios.
 
-El Estudio no se responsabiliza por pagos realizados mediante medios no habilitados o de manera incorrecta.
+Te atendemos de lunes a viernes de 9 a 19 h y los sábados de 9 a 13 h.
+📲 WhatsApp: https://wa.me/5493517685032
+📞 (0351) 424-2424 / 517-6885 / 530-2118
+Podés verificar nuestro estudio en www.mansillayasoc.com.ar`;
 
-Consultas:
-
-0351-4242424 / 0351-155684731 / 0351-153964745`;
 
 function AcuerdoOficial() {
   const copy = () => { navigator.clipboard.writeText(ACUERDO_OFICIAL); toast.success("Texto del acuerdo copiado al portapapeles"); };
@@ -89,7 +104,7 @@ function AcuerdoOficial() {
         <div>
           <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Módulo · Acuerdo Oficial de Pago</p>
           <h2 className="mt-1 font-display text-xl">Acuerdo Oficial de Pago</h2>
-          <p className="mt-1 text-sm text-muted-foreground">Texto oficial. Reemplazá lo que está entre corchetes antes de enviarlo.</p>
+          <p className="mt-1 text-sm text-muted-foreground">Texto oficial, adaptado al protocolo de tono Naranja X. Reemplazá lo que está entre corchetes antes de enviarlo.</p>
         </div>
         <Button size="lg" onClick={copy}>
           <Copy className="size-4" /> Copiar texto
