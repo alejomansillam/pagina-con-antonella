@@ -1073,6 +1073,72 @@ export type Database = {
         }
         Relationships: []
       }
+      encuesta_respuestas: {
+        Row: {
+          comentario: string | null
+          encuesta_id: string
+          nombre: string | null
+          opciones: number[]
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          comentario?: string | null
+          encuesta_id: string
+          nombre?: string | null
+          opciones: number[]
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          comentario?: string | null
+          encuesta_id?: string
+          nombre?: string | null
+          opciones?: number[]
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      encuestas: {
+        Row: {
+          autor: string | null
+          cerrada: boolean
+          cierra: string | null
+          created_at: string
+          created_by: string | null
+          detalle: string | null
+          id: string
+          multiple: boolean
+          opciones: string[]
+          pregunta: string
+        }
+        Insert: {
+          autor?: string | null
+          cerrada?: boolean
+          cierra?: string | null
+          created_at?: string
+          created_by?: string | null
+          detalle?: string | null
+          id?: string
+          multiple?: boolean
+          opciones: string[]
+          pregunta: string
+        }
+        Update: {
+          autor?: string | null
+          cerrada?: boolean
+          cierra?: string | null
+          created_at?: string
+          created_by?: string | null
+          detalle?: string | null
+          id?: string
+          multiple?: boolean
+          opciones?: string[]
+          pregunta?: string
+        }
+        Relationships: []
+      }
       plan_dia: {
         Row: {
           autor: string | null
@@ -1618,6 +1684,7 @@ export type Database = {
     }
     Functions: {
       can_edit: { Args: { _user_id: string }; Returns: boolean }
+      encuestas_conteo: { Args: never; Returns: { encuesta_id: string; respuestas: number }[] }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]

@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { VacacionesAviso } from "@/components/vacaciones-aviso";
 import { GestionDelDia } from "@/components/plan-del-dia";
+import { Encuestas } from "@/components/encuestas";
 
 const EMOJIS = ["👍", "❤️", "🎉", "👏"];
 
@@ -165,6 +166,7 @@ export function AnnouncementsBoard() {
         </div>
       )}
       <GestionDelDia />
+      <Encuestas />
       <div className="mt-4">
         <VacacionesAviso />
       </div>

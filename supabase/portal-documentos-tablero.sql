@@ -601,7 +601,73 @@ CREATE POLICY plan_dia_delete ON public.plan_dia FOR DELETE TO authenticated USI
 
 
 -- ---------------------------------------------------------------------
--- 12. Verificación (debería listar todo en "ok")
+-- 12. Encuestas (Novedades): admin/senior las crean; cada integrante
+--     responde una vez (puede cambiar su respuesta). Admin/senior ven
+--     la lista completa de respuestas; cada gestor ve solo la suya.
+-- ---------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS public.encuestas (
+  id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  pregunta    text NOT NULL CHECK (length(btrim(pregunta)) BETWEEN 1 AND 300),
+  detalle     text CHECK (detalle IS NULL OR length(detalle) <= 1000),
+  opciones    text[] NOT NULL CHECK (array_length(opciones, 1) BETWEEN 2 AND 10),
+  multiple    boolean NOT NULL DEFAULT false,
+  cierra      date,
+  cerrada     boolean NOT NULL DEFAULT false,
+  created_by  uuid DEFAULT auth.uid(),
+  autor       text,
+  created_at  timestamptz NOT NULL DEFAULT now()
+);
+ALTER TABLE public.encuestas ENABLE ROW LEVEL SECURITY;
+
+CREATE TABLE IF NOT EXISTS public.encuesta_respuestas (
+  encuesta_id uuid NOT NULL REFERENCES public.encuestas(id) ON DELETE CASCADE,
+  user_id     uuid NOT NULL DEFAULT auth.uid(),
+  nombre      text,
+  opciones    smallint[] NOT NULL CHECK (array_length(opciones, 1) >= 1),
+  comentario  text CHECK (comentario IS NULL OR length(comentario) <= 500),
+  updated_at  timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (encuesta_id, user_id)
+);
+ALTER TABLE public.encuesta_respuestas ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS encuestas_read ON public.encuestas;
+CREATE POLICY encuestas_read ON public.encuestas FOR SELECT TO authenticated USING (public.is_firm_member());
+DROP POLICY IF EXISTS encuestas_write ON public.encuestas;
+CREATE POLICY encuestas_write ON public.encuestas FOR ALL TO authenticated
+  USING (public.can_edit(auth.uid())) WITH CHECK (public.can_edit(auth.uid()));
+
+-- Respuestas: cada uno ve y escribe la suya; admin/senior ven todas.
+DROP POLICY IF EXISTS enc_resp_read ON public.encuesta_respuestas;
+CREATE POLICY enc_resp_read ON public.encuesta_respuestas FOR SELECT TO authenticated
+  USING (public.is_firm_member() AND (user_id = auth.uid() OR public.can_edit(auth.uid())));
+DROP POLICY IF EXISTS enc_resp_insert ON public.encuesta_respuestas;
+CREATE POLICY enc_resp_insert ON public.encuesta_respuestas FOR INSERT TO authenticated
+  WITH CHECK (public.is_firm_member() AND user_id = auth.uid()
+    AND EXISTS (SELECT 1 FROM public.encuestas e WHERE e.id = encuesta_id AND NOT e.cerrada
+                AND (e.cierra IS NULL OR e.cierra >= (now() AT TIME ZONE 'America/Argentina/Cordoba')::date)));
+DROP POLICY IF EXISTS enc_resp_update ON public.encuesta_respuestas;
+CREATE POLICY enc_resp_update ON public.encuesta_respuestas FOR UPDATE TO authenticated
+  USING (user_id = auth.uid())
+  WITH CHECK (user_id = auth.uid()
+    AND EXISTS (SELECT 1 FROM public.encuestas e WHERE e.id = encuesta_id AND NOT e.cerrada
+                AND (e.cierra IS NULL OR e.cierra >= (now() AT TIME ZONE 'America/Argentina/Cordoba')::date)));
+DROP POLICY IF EXISTS enc_resp_delete ON public.encuesta_respuestas;
+CREATE POLICY enc_resp_delete ON public.encuesta_respuestas FOR DELETE TO authenticated
+  USING (user_id = auth.uid() OR public.can_edit(auth.uid()));
+
+-- Cantidad de respuestas por encuesta (para que todos vean cuántos respondieron, sin ver quién).
+CREATE OR REPLACE FUNCTION public.encuestas_conteo()
+RETURNS TABLE (encuesta_id uuid, respuestas bigint)
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT r.encuesta_id, count(*) FROM public.encuesta_respuestas r
+  WHERE public.is_firm_member() GROUP BY r.encuesta_id
+$$;
+REVOKE ALL ON FUNCTION public.encuestas_conteo() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.encuestas_conteo() TO authenticated;
+
+
+-- ---------------------------------------------------------------------
+-- 13. Verificación (debería listar todo en "ok")
 -- ---------------------------------------------------------------------
 SELECT x.objeto, CASE WHEN x.existe THEN 'ok' ELSE 'FALTA' END AS estado
 FROM (VALUES
@@ -618,6 +684,7 @@ FROM (VALUES
   ('equipo 111 (Rocío López)',      EXISTS (SELECT 1 FROM public.teams WHERE name = '111')),
   ('lectura obligatoria del protocolo', EXISTS (SELECT 1 FROM public.articles WHERE slug = 'protocolo-tono-naranja-x' AND is_required)),
   ('plan del día',                  to_regclass('public.plan_dia') IS NOT NULL),
+  ('encuestas',                     to_regclass('public.encuesta_respuestas') IS NOT NULL AND to_regprocedure('public.encuestas_conteo()') IS NOT NULL),
   ('fichas sin repetir',            NOT EXISTS (SELECT 1 FROM public.staff_directory GROUP BY public.norm_nombre(full_name) HAVING count(*) > 1)),
   ('firmas y logos cargados (5)',   (SELECT count(*) FROM public.document_assets) >= 5)
 ) AS x(objeto, existe);
