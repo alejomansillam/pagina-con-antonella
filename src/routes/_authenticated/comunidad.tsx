@@ -4,7 +4,6 @@ import { Users, Cake, Network, Sparkles } from "lucide-react";
 
 import { KudosWall } from "@/components/kudos-wall";
 import { AnnouncementsBoard } from "@/components/announcements-board";
-import { PlanDelDia } from "@/components/plan-del-dia";
 import { AgendaComunidad } from "@/components/agenda-comunidad";
 import { Gallery } from "@/components/gallery";
 import { staffDirectoryQuery } from "@/lib/staff";
@@ -74,8 +73,6 @@ function Comunidad() {
       </section>
 
       <AgendaComunidad />
-
-      <PlanDelDia />
 
       <AnnouncementsBoard />
 

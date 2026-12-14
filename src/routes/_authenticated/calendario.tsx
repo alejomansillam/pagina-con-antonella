@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { Switch } from "@/components/ui/switch";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { announcementFromEvent, fmtTime, validateEvent } from "@/lib/calendar-events";
 import { HOLIDAYS } from "@/lib/feriados";
 
@@ -437,11 +438,25 @@ function Calendario() {
 
       {editor && (
         <EventForm
-          key={editing?.id ?? (sel ? `new-${sel}` : "new")}
-          initial={editing ?? (sel ? { event_date: sel } : undefined)}
-          onDone={() => { setEditing(null); qc.invalidateQueries({ queryKey: ["calendar_events"] }); }}
+          key={sel ? `new-${sel}` : "new"}
+          initial={sel ? { event_date: sel } : undefined}
+          onDone={() => qc.invalidateQueries({ queryKey: ["calendar_events"] })}
         />
       )}
+
+      {/* Edición de un evento en ventana, para no tener que bajar hasta el formulario. */}
+      <Dialog open={!!editing} onOpenChange={(o) => { if (!o) setEditing(null); }}>
+        <DialogContent className="max-w-3xl p-0">
+          <DialogTitle className="sr-only">Editar evento</DialogTitle>
+          {editing && (
+            <EventForm
+              key={editing.id}
+              initial={editing}
+              onDone={() => { setEditing(null); qc.invalidateQueries({ queryKey: ["calendar_events"] }); }}
+            />
+          )}
+        </DialogContent>
+      </Dialog>
 
       {editor && <VacationAdmin onChange={() => qc.invalidateQueries({ queryKey: ["vacations"] })} />}
 

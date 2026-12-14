@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { CalendarDays, Megaphone, Plus, MessageCircle, Pin, PinOff, Send, Trash2 } from "lucide-react";
+import { CalendarDays, Megaphone, Plus, MessageCircle, Pencil, Pin, PinOff, Send, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { supabase } from "@/integrations/supabase/client";
@@ -9,6 +9,7 @@ import { canEdit, myRolesQuery } from "@/lib/roles";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { VacacionesAviso } from "@/components/vacaciones-aviso";
+import { GestionDelDia } from "@/components/plan-del-dia";
 
 const EMOJIS = ["👍", "❤️", "🎉", "👏"];
 
@@ -51,6 +52,7 @@ export function AnnouncementsBoard() {
   const [body, setBody] = useState("");
   const [urgent, setUrgent] = useState(false);
   const [formOpen, setFormOpen] = useState(false);
+  const [editId, setEditId] = useState<string | null>(null);
   const { data: evLinks = [] } = useQuery({
     queryKey: ["calendar_event_links"],
     queryFn: async () => {
@@ -71,8 +73,20 @@ export function AnnouncementsBoard() {
     return p?.full_name ?? null;
   };
 
+  const cerrarForm = () => { setTitle(""); setBody(""); setUrgent(false); setFormOpen(false); setEditId(null); };
+  const editar = (a: { id: string; title: string; body: string | null; level: string }) => {
+    setEditId(a.id); setTitle(a.title); setBody(a.body ?? ""); setUrgent(a.level === "urgente"); setFormOpen(true);
+  };
+
   const publish = async () => {
     if (!title.trim()) return;
+    if (editId) {
+      const { error } = await supabase.from("announcements")
+        .update({ title: title.trim(), body: body.trim(), level: urgent ? "urgente" : "info" }).eq("id", editId);
+      if (error) { toast.error("No se pudo guardar el aviso"); return; }
+      cerrarForm(); refresh(); toast.success("Aviso actualizado");
+      return;
+    }
     const { data: u } = await supabase.auth.getUser();
     const { error } = await supabase.from("announcements").insert({
       title: title.trim(),
@@ -144,12 +158,13 @@ export function AnnouncementsBoard() {
               <input type="checkbox" checked={urgent} onChange={(e) => setUrgent(e.target.checked)} /> Urgente
             </label>
             <span className="flex gap-2">
-              <Button size="sm" variant="ghost" onClick={() => setFormOpen(false)}>Cancelar</Button>
-              <Button size="sm" onClick={publish}>Publicar</Button>
+              <Button size="sm" variant="ghost" onClick={cerrarForm}>Cancelar</Button>
+              <Button size="sm" onClick={publish}>{editId ? "Guardar cambios" : "Publicar"}</Button>
             </span>
           </div>
         </div>
       )}
+      <GestionDelDia />
       <div className="mt-4">
         <VacacionesAviso />
       </div>
@@ -169,6 +184,9 @@ export function AnnouncementsBoard() {
                 </p>
                 {editor && (
                   <div className="flex gap-2">
+                    <button onClick={() => editar(a)} aria-label="Editar aviso" className="text-muted-foreground hover:text-foreground">
+                      <Pencil className="size-4" />
+                    </button>
                     <button onClick={() => togglePin(a.id, a.pinned)} aria-label={a.pinned ? "Desfijar" : "Fijar arriba"} className="text-muted-foreground hover:text-foreground">
                       {a.pinned ? <PinOff className="size-4" /> : <Pin className="size-4" />}
                     </button>
