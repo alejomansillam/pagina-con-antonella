@@ -28,6 +28,7 @@ import { cn } from "@/lib/utils";
 import { SystemsHub } from "@/components/systems-hub";
 import { AnnouncementsBoard } from "@/components/announcements-board";
 import { BirthdayPanel } from "@/components/birthday-panel";
+import { SaludosRecibidos } from "@/components/saludos-recibidos";
 import { PADRONES } from "@/components/brand";
 import { collectBirthdays, fichaQuery, staffDirectoryQuery, upcomingBirthdays } from "@/lib/staff";
 import { OnboardingPath } from "@/components/onboarding-path";
@@ -168,6 +169,8 @@ function Dashboard() {
           ))}
         </div>
       </section>
+
+      <SaludosRecibidos />
 
       <ComoVamos compact defaultCartera={miEquipo?.cartera} />
 

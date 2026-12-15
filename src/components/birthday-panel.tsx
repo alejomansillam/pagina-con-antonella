@@ -1,22 +1,13 @@
-import { useCallback } from "react";
-import { Cake, PartyPopper, MessageCircle, Sparkles } from "lucide-react";
+import { useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Cake, Check, MessageCircle, PartyPopper, Send, Sparkles } from "lucide-react";
+import { toast } from "sonner";
 
-import { MONTHS, isToday, upcomingBirthdays, daysUntil, waLink, type Birthday } from "@/lib/staff";
+import { MONTHS, isToday, upcomingBirthdays, daysUntil, waLink, fichaQuery, normNombre, type Birthday } from "@/lib/staff";
+import { celebrar } from "@/lib/celebrar";
+import { enviarSaludo, misSaludosHoyQuery } from "@/lib/saludos";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-
-async function throwConfetti() {
-  const confetti = (await import("canvas-confetti")).default;
-  const end = Date.now() + 1200;
-  const colors = ["#2B3E5C", "#D4AF37", "#ffffff", "#8FA3C0"];
-  confetti({ particleCount: 140, spread: 90, origin: { y: 0.6 }, colors });
-  const frame = () => {
-    confetti({ particleCount: 5, angle: 60, spread: 70, origin: { x: 0 }, colors });
-    confetti({ particleCount: 5, angle: 120, spread: 70, origin: { x: 1 }, colors });
-    if (Date.now() < end) requestAnimationFrame(frame);
-  };
-  frame();
-}
 
 function firstName(name: string) {
   return name.trim().split(" ")[0] || name;
@@ -36,9 +27,9 @@ export function BirthdayPanel({
     .filter((b) => !isToday(b))
     .slice(0, limit);
 
-  const celebrate = useCallback(() => {
-    void throwConfetti();
-  }, []);
+  const { data: ficha = null } = useQuery(fichaQuery);
+  const { data: enviados = [] } = useQuery(misSaludosHoyQuery);
+  const esYo = (b: Birthday) => !!ficha && (b.id === ficha.id || (!!ficha.full_name && normNombre(b.name) === normNombre(ficha.full_name)));
 
   return (
     <section className={cn("rounded-xl border border-border bg-card p-5", className)}>
@@ -67,10 +58,12 @@ export function BirthdayPanel({
                 </p>
                 {b.role ? <p className="mt-0.5 text-sm text-muted-foreground">{b.role}</p> : null}
 
-                <div className="mt-4 flex flex-wrap gap-2">
-                  <Button size="sm" onClick={celebrate}>
-                    <PartyPopper className="size-4" aria-hidden /> ¡Saludar a {nombre}! 🥳
-                  </Button>
+                {esYo(b) ? (
+                  <p className="mt-3 text-sm">¡Feliz cumpleaños! 🎉 Tus saludos aparecen arriba, en tu Inicio.</p>
+                ) : (
+                  <SaludoForm b={b} nombre={nombre} yaEnviado={enviados.some((s) => s.destinatario_id === b.id)} />
+                )}
+                <div className="mt-3 flex flex-wrap gap-2">
                   {b.whatsapp ? (
                     <Button size="sm" variant="outline" asChild>
                       <a
@@ -126,5 +119,61 @@ export function BirthdayPanel({
         )
       )}
     </section>
+  );
+}
+
+function SaludoForm({ b, nombre, yaEnviado }: { b: Birthday; nombre: string; yaEnviado: boolean }) {
+  const qc = useQueryClient();
+  const [abierto, setAbierto] = useState(false);
+  const [msg, setMsg] = useState(`¡Feliz cumpleaños ${nombre}! 🎉 Que tengas un día hermoso.`);
+  const [busy, setBusy] = useState(false);
+
+  const enviar = async () => {
+    if (!msg.trim()) { toast.error("Escribí tu saludo"); return; }
+    setBusy(true);
+    try {
+      await enviarSaludo({ id: b.id, nombre: b.name }, msg);
+      celebrar();
+      toast.success(`¡Le llegó tu saludo a ${nombre}! 🎂`);
+      setAbierto(false);
+      qc.invalidateQueries({ queryKey: ["cumple_saludos"] });
+    } catch {
+      toast.error("No se pudo enviar el saludo");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (!abierto) {
+    return (
+      <div className="mt-4 flex flex-wrap items-center gap-3">
+        <Button size="sm" onClick={() => setAbierto(true)}>
+          <PartyPopper className="size-4" aria-hidden /> {yaEnviado ? "Dejar otro saludo" : `¡Saludar a ${nombre}! 🥳`}
+        </Button>
+        {yaEnviado && (
+          <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 dark:text-emerald-300">
+            <Check className="size-3.5" aria-hidden /> Ya le dejaste tu saludo
+          </span>
+        )}
+      </div>
+    );
+  }
+  return (
+    <div className="mt-4 space-y-2">
+      <textarea
+        rows={3}
+        maxLength={600}
+        value={msg}
+        onChange={(e) => setMsg(e.target.value)}
+        aria-label={`Saludo para ${nombre}`}
+        className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm"
+      />
+      <div className="flex gap-2">
+        <Button size="sm" onClick={enviar} disabled={busy}>
+          <Send className="size-4" aria-hidden /> Enviar saludo
+        </Button>
+        <Button size="sm" variant="ghost" onClick={() => setAbierto(false)}>Cancelar</Button>
+      </div>
+    </div>
   );
 }

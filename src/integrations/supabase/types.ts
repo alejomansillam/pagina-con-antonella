@@ -1073,6 +1073,39 @@ export type Database = {
         }
         Relationships: []
       }
+      cumple_saludos: {
+        Row: {
+          autor_id: string
+          autor_nombre: string | null
+          created_at: string
+          destinatario_id: string
+          destinatario_nombre: string
+          fecha_cumple: string
+          id: string
+          mensaje: string
+        }
+        Insert: {
+          autor_id?: string
+          autor_nombre?: string | null
+          created_at?: string
+          destinatario_id: string
+          destinatario_nombre: string
+          fecha_cumple: string
+          id?: string
+          mensaje: string
+        }
+        Update: {
+          autor_id?: string
+          autor_nombre?: string | null
+          created_at?: string
+          destinatario_id?: string
+          destinatario_nombre?: string
+          fecha_cumple?: string
+          id?: string
+          mensaje?: string
+        }
+        Relationships: []
+      }
       encuesta_respuestas: {
         Row: {
           comentario: string | null
@@ -1685,6 +1718,11 @@ export type Database = {
     Functions: {
       can_edit: { Args: { _user_id: string }; Returns: boolean }
       encuestas_conteo: { Args: never; Returns: { encuesta_id: string; respuestas: number }[] }
+      mis_ids_cumple: { Args: never; Returns: string[] }
+      mis_saludos_cumple: {
+        Args: { _desde?: string }
+        Returns: Database["public"]["Tables"]["cumple_saludos"]["Row"][]
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]

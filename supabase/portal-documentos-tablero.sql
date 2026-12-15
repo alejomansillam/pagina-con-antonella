@@ -667,7 +667,74 @@ GRANT EXECUTE ON FUNCTION public.encuestas_conteo() TO authenticated;
 
 
 -- ---------------------------------------------------------------------
--- 13. Verificación (debería listar todo en "ok")
+-- 13. Saludos de cumpleaños: cualquier integrante deja su saludo; el
+--     cumpleañero ve todos los que recibió; cada autor ve los suyos y
+--     admin/senior pueden ver y borrar (moderación).
+--     El destinatario se guarda con el id con que aparece en Cumpleaños
+--     (ficha del directorio o perfil propio) y se reconoce por usuario,
+--     usuario de GM o nombre (mismo criterio que el resto del portal).
+-- ---------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS public.cumple_saludos (
+  id                  uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  destinatario_id     uuid NOT NULL,
+  destinatario_nombre text NOT NULL,
+  fecha_cumple        date NOT NULL,
+  autor_id            uuid NOT NULL DEFAULT auth.uid(),
+  autor_nombre        text,
+  mensaje             text NOT NULL CHECK (length(btrim(mensaje)) BETWEEN 1 AND 600),
+  created_at          timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS cumple_saludos_dest_idx ON public.cumple_saludos (destinatario_id, fecha_cumple);
+ALTER TABLE public.cumple_saludos ENABLE ROW LEVEL SECURITY;
+
+-- Ids con los que el usuario actual figura en Cumpleaños (su perfil + sus filas del directorio).
+CREATE OR REPLACE FUNCTION public.mis_ids_cumple()
+RETURNS SETOF uuid
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT auth.uid() WHERE auth.uid() IS NOT NULL
+  UNION
+  SELECT s.id
+  FROM public.staff_directory s
+  JOIN public.profiles p ON p.id = auth.uid()
+  WHERE s.user_id = auth.uid()
+     OR (s.gm_username IS NOT NULL AND p.gm_username IS NOT NULL AND lower(s.gm_username) = lower(p.gm_username))
+     OR (coalesce(p.full_name, '') <> '' AND public.norm_nombre(s.full_name) = public.norm_nombre(p.full_name))
+$$;
+REVOKE ALL ON FUNCTION public.mis_ids_cumple() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.mis_ids_cumple() TO authenticated;
+
+DROP POLICY IF EXISTS cumple_saludos_read ON public.cumple_saludos;
+CREATE POLICY cumple_saludos_read ON public.cumple_saludos FOR SELECT TO authenticated
+  USING (public.is_firm_member() AND (
+    autor_id = auth.uid()
+    OR destinatario_id IN (SELECT public.mis_ids_cumple())
+    OR public.can_edit(auth.uid())));
+DROP POLICY IF EXISTS cumple_saludos_insert ON public.cumple_saludos;
+CREATE POLICY cumple_saludos_insert ON public.cumple_saludos FOR INSERT TO authenticated
+  WITH CHECK (public.is_firm_member() AND autor_id = auth.uid());
+DROP POLICY IF EXISTS cumple_saludos_update ON public.cumple_saludos;
+CREATE POLICY cumple_saludos_update ON public.cumple_saludos FOR UPDATE TO authenticated
+  USING (autor_id = auth.uid()) WITH CHECK (autor_id = auth.uid());
+DROP POLICY IF EXISTS cumple_saludos_delete ON public.cumple_saludos;
+CREATE POLICY cumple_saludos_delete ON public.cumple_saludos FOR DELETE TO authenticated
+  USING (autor_id = auth.uid() OR public.can_edit(auth.uid()));
+
+-- Saludos que recibió el usuario actual (para su Inicio), del más reciente al más antiguo.
+CREATE OR REPLACE FUNCTION public.mis_saludos_cumple(_desde date DEFAULT ((now() AT TIME ZONE 'America/Argentina/Cordoba')::date - 7))
+RETURNS SETOF public.cumple_saludos
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT * FROM public.cumple_saludos
+  WHERE public.is_firm_member()
+    AND destinatario_id IN (SELECT public.mis_ids_cumple())
+    AND fecha_cumple >= _desde
+  ORDER BY created_at DESC
+$$;
+REVOKE ALL ON FUNCTION public.mis_saludos_cumple(date) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.mis_saludos_cumple(date) TO authenticated;
+
+
+-- ---------------------------------------------------------------------
+-- 14. Verificación (debería listar todo en "ok")
 -- ---------------------------------------------------------------------
 SELECT x.objeto, CASE WHEN x.existe THEN 'ok' ELSE 'FALTA' END AS estado
 FROM (VALUES
@@ -685,6 +752,7 @@ FROM (VALUES
   ('lectura obligatoria del protocolo', EXISTS (SELECT 1 FROM public.articles WHERE slug = 'protocolo-tono-naranja-x' AND is_required)),
   ('plan del día',                  to_regclass('public.plan_dia') IS NOT NULL),
   ('encuestas',                     to_regclass('public.encuesta_respuestas') IS NOT NULL AND to_regprocedure('public.encuestas_conteo()') IS NOT NULL),
+  ('saludos de cumpleaños',         to_regclass('public.cumple_saludos') IS NOT NULL AND to_regprocedure('public.mis_saludos_cumple(date)') IS NOT NULL),
   ('fichas sin repetir',            NOT EXISTS (SELECT 1 FROM public.staff_directory GROUP BY public.norm_nombre(full_name) HAVING count(*) > 1)),
   ('firmas y logos cargados (5)',   (SELECT count(*) FROM public.document_assets) >= 5)
 ) AS x(objeto, existe);
