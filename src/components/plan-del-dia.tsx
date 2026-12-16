@@ -1,10 +1,12 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, ClipboardList, Mail, MessageSquare, Pencil, Plus, Trash2 } from "lucide-react";
+import { AlertTriangle, CalendarClock, ClipboardList, ExternalLink, Mail, MessageSquare, Pencil, Plus, Send, Trash2 } from "lucide-react";
+import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 
 import { supabase } from "@/integrations/supabase/client";
 import { canEdit, myRolesQuery } from "@/lib/roles";
+import { CRONOGRAMA_SHEET_ID, enviosCronograma, type Envio } from "@/lib/cronograma.functions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
@@ -72,6 +74,14 @@ export function GestionDelDia() {
   const { data: items = [], isError } = useQuery(planQuery(hoy));
   const { data: roles = [] } = useQuery(myRolesQuery);
   const editor = canEdit(roles);
+  const admin = roles.includes("admin");
+  const leerCronograma = useServerFn(enviosCronograma);
+  const { data: envios = [], isError: cronoError } = useQuery({
+    queryKey: ["cronograma_envios", hoy],
+    queryFn: () => leerCronograma({ data: { desde: hoy, hasta: hoy } }),
+    staleTime: 10 * 60_000,
+    retry: false,
+  });
   // null = cerrado; "nuevo" = alta; Item = edición
   const [form, setForm] = useState<null | "nuevo" | Item>(null);
 
@@ -109,6 +119,8 @@ export function GestionDelDia() {
             onSaved={() => { setForm(null); refrescar(); }}
           />
         )}
+
+        <Cronograma envios={envios} admin={admin} error={cronoError} />
 
         {isError && <p className="text-sm text-muted-foreground">No se pudo cargar la gestión del día.</p>}
         {!isError && items.length === 0 && (
@@ -217,6 +229,77 @@ function Formulario({ hoy, item, onClose, onSaved }: { hoy: string; item: Item |
         <Button size="sm" variant="ghost" onClick={onClose}>Cancelar</Button>
         <Button size="sm" onClick={guardar} disabled={busy}>{item ? "Guardar cambios" : "Agregar"}</Button>
       </div>
+    </div>
+  );
+}
+
+const canalTipo = (canal: string): Tipo => (/mail|outlook/i.test(canal) ? "mail" : /meta|whats/i.test(canal) ? "chattigo" : "gestion");
+const canalCorto = (canal: string) => (/meta|whats/i.test(canal) ? "WhatsApp" : /outlook/i.test(canal) ? "Outlook" : /mail/i.test(canal) ? "Mail" : canal.trim() || "—");
+
+/**
+ * Envíos del día según la planilla «Cronograma de envíos 1135-1142».
+ * Admin: detalle completo y acceso a editar la planilla. Equipo: versión simple (cartera, qué sale y por dónde).
+ */
+function Cronograma({ envios, admin, error }: { envios: Envio[]; admin: boolean; error: boolean }) {
+  const reales = envios.filter((e) => e.cartera && e.cartera !== "—");
+  const sinEnvio = envios.length > 0 && reales.length === 0;
+  if (!admin && (error || envios.length === 0)) return null;
+
+  return (
+    <div className="mb-4 rounded-lg border border-border bg-card p-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="flex items-center gap-2 text-sm font-semibold">
+          <CalendarClock className="size-4 text-primary" aria-hidden /> Envíos programados hoy
+        </p>
+        {admin && (
+          <a
+            href={`https://docs.google.com/spreadsheets/d/${CRONOGRAMA_SHEET_ID}/edit`}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+          >
+            Editar cronograma <ExternalLink className="size-3" aria-hidden />
+          </a>
+        )}
+      </div>
+
+      {error && admin && (
+        <p className="mt-2 text-sm text-muted-foreground">
+          No se pudo leer el cronograma. En Google Sheets, compartilo como «Cualquier persona con el enlace: lector».
+        </p>
+      )}
+      {!error && envios.length === 0 && admin && <p className="mt-2 text-sm text-muted-foreground">El cronograma no tiene envíos para hoy.</p>}
+      {sinEnvio && <p className="mt-2 text-sm text-muted-foreground">Hoy no hay envío por Meta: día para atender el remanente.</p>}
+
+      {reales.length > 0 && (
+        <ul className="mt-2 divide-y divide-border/70">
+          {reales.map((e, i) => {
+            const t = TIPOS[canalTipo(e.canal)];
+            const Icon = /meta|whats/i.test(e.canal) ? Send : t.icon;
+            return (
+              <li key={i} className="flex items-start gap-3 py-2">
+                <span className={cn("mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full", t.burbuja)}>
+                  <Icon className="size-3.5" aria-hidden />
+                </span>
+                <div className="min-w-0 flex-1 text-sm">
+                  <p>
+                    <span className="font-semibold">{e.cartera}{e.tramo && ` ${e.tramo}`}</span> · {e.accion}
+                    <span className="text-muted-foreground"> · {canalCorto(e.canal)}</span>
+                    {admin && e.volumen && <span className="text-muted-foreground"> · {e.volumen}</span>}
+                  </p>
+                  {admin && (
+                    <p className="mt-0.5 text-xs text-muted-foreground">
+                      {[e.plantilla && `Plantilla: ${e.plantilla}`, e.franja && `Franja: ${e.franja}`, e.padron && `Padrón ${e.padron}`, e.nota]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </p>
+                  )}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </div>
   );
 }

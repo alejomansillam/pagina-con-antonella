@@ -6,7 +6,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 const SHEET_ID = process.env["VACATIONS_SHEET_ID"] || "14-YWkYgvApxq3Xd7g6sEYEYfrkKwrwpg5zwhXQJPY0Y";
 const CSV_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=csv`;
 
-function parseCsv(text: string): string[][] {
+export function parseCsv(text: string): string[][] {
   const rows: string[][] = [];
   let row: string[] = [], cur = "", q = false;
   for (let i = 0; i < text.length; i++) {
