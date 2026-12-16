@@ -790,7 +790,37 @@ END $$;
 
 
 -- ---------------------------------------------------------------------
--- 15. Verificación (debería listar todo en "ok")
+-- 15. Plan del día: reacciones / «visto» para saber quién lo leyó.
+--     clave = id de la novedad (plan_dia) o «envios:AAAA-MM-DD» para los
+--     envíos del cronograma de ese día. Cada uno pone o saca la suya.
+-- ---------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS public.plan_lecturas (
+  clave      text NOT NULL CHECK (length(clave) BETWEEN 1 AND 80),
+  user_id    uuid NOT NULL DEFAULT auth.uid(),
+  nombre     text,
+  emoji      text NOT NULL CHECK (length(emoji) BETWEEN 1 AND 16),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (clave, user_id, emoji)
+);
+GRANT SELECT, INSERT, DELETE ON public.plan_lecturas TO authenticated;
+ALTER TABLE public.plan_lecturas ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS pl_read ON public.plan_lecturas;
+CREATE POLICY pl_read ON public.plan_lecturas FOR SELECT TO authenticated USING (public.is_firm_member());
+DROP POLICY IF EXISTS pl_insert ON public.plan_lecturas;
+CREATE POLICY pl_insert ON public.plan_lecturas FOR INSERT TO authenticated WITH CHECK (user_id = auth.uid() AND public.is_firm_member());
+DROP POLICY IF EXISTS pl_delete ON public.plan_lecturas;
+CREATE POLICY pl_delete ON public.plan_lecturas FOR DELETE TO authenticated USING (user_id = auth.uid());
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_publication WHERE pubname = 'supabase_realtime')
+     AND NOT EXISTS (SELECT 1 FROM pg_publication_tables WHERE pubname = 'supabase_realtime' AND schemaname = 'public' AND tablename = 'plan_lecturas') THEN
+    ALTER PUBLICATION supabase_realtime ADD TABLE public.plan_lecturas;
+  END IF;
+END $$;
+
+
+-- ---------------------------------------------------------------------
+-- 16. Verificación (debería listar todo en "ok")
 -- ---------------------------------------------------------------------
 SELECT x.objeto, CASE WHEN x.existe THEN 'ok' ELSE 'FALTA' END AS estado
 FROM (VALUES
@@ -810,6 +840,7 @@ FROM (VALUES
   ('encuestas',                     to_regclass('public.encuesta_respuestas') IS NOT NULL AND to_regprocedure('public.encuestas_conteo()') IS NOT NULL),
   ('saludos de cumpleaños',         to_regclass('public.cumple_saludos') IS NOT NULL AND to_regprocedure('public.mis_saludos_cumple(date)') IS NOT NULL),
   ('fotos: reacciones y comentarios', to_regclass('public.gallery_reactions') IS NOT NULL AND to_regclass('public.gallery_comments') IS NOT NULL),
+  ('plan del día: quién lo leyó',    to_regclass('public.plan_lecturas') IS NOT NULL),
   ('fichas sin repetir',            NOT EXISTS (SELECT 1 FROM public.staff_directory GROUP BY public.norm_nombre(full_name) HAVING count(*) > 1)),
   ('firmas y logos cargados (5)',   (SELECT count(*) FROM public.document_assets) >= 5)
 ) AS x(objeto, existe);

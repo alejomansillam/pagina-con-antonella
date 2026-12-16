@@ -1223,6 +1223,30 @@ export type Database = {
         }
         Relationships: []
       }
+      plan_lecturas: {
+        Row: {
+          clave: string
+          created_at: string
+          emoji: string
+          nombre: string | null
+          user_id: string
+        }
+        Insert: {
+          clave: string
+          created_at?: string
+          emoji: string
+          nombre?: string | null
+          user_id?: string
+        }
+        Update: {
+          clave?: string
+          created_at?: string
+          emoji?: string
+          nombre?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       plan_dia: {
         Row: {
           autor: string | null

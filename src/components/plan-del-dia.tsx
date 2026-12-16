@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, CalendarClock, ClipboardList, ExternalLink, Mail, MessageSquare, Pencil, Plus, Send, Trash2 } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
@@ -82,6 +82,31 @@ export function GestionDelDia() {
     staleTime: 10 * 60_000,
     retry: false,
   });
+  // Quién lo leyó: reacciones por novedad y por los envíos del día.
+  const canal = useId();
+  const claves = [`envios:${hoy}`, ...items.map((i) => i.id)];
+  const { data: lect } = useQuery({
+    queryKey: ["plan_lecturas", hoy, claves.join(",")],
+    queryFn: async () => {
+      const [r, me] = await Promise.all([
+        supabase.from("plan_lecturas").select("clave, user_id, nombre, emoji").in("clave", claves),
+        supabase.auth.getUser(),
+      ]);
+      return { filas: (r.error ? [] : r.data ?? []) as Lectura[], uid: me.data.user?.id ?? null, ok: !r.error };
+    },
+    refetchInterval: 60_000,
+  });
+  useEffect(() => {
+    const ch = supabase
+      .channel(`plan-lecturas-${canal}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "plan_lecturas" }, () => qc.invalidateQueries({ queryKey: ["plan_lecturas"] }))
+      .on("postgres_changes", { event: "*", schema: "public", table: "plan_dia" }, () => qc.invalidateQueries({ queryKey: ["plan_dia"] }))
+      .subscribe();
+    return () => { void supabase.removeChannel(ch); };
+  }, [canal, qc]);
+  const lecturas = (clave: string) =>
+    lect?.ok ? <Lecturas clave={clave} filas={lect.filas.filter((f) => f.clave === clave)} uid={lect.uid} /> : null;
+
   // null = cerrado; "nuevo" = alta; Item = edición
   const [form, setForm] = useState<null | "nuevo" | Item>(null);
 
@@ -120,7 +145,7 @@ export function GestionDelDia() {
           />
         )}
 
-        <Cronograma envios={envios} admin={admin} error={cronoError} />
+        <Cronograma envios={envios} admin={admin} error={cronoError} pie={lecturas(`envios:${hoy}`)} />
 
         {isError && <p className="text-sm text-muted-foreground">No se pudo cargar la gestión del día.</p>}
         {!isError && items.length === 0 && (
@@ -148,6 +173,7 @@ export function GestionDelDia() {
                   </div>
                   <p className="mt-1 font-medium leading-snug">{i.titulo}</p>
                   {i.detalle && <p className="mt-0.5 whitespace-pre-line text-sm text-muted-foreground">{i.detalle}</p>}
+                  {lecturas(i.id)}
                 </div>
                 {editor && (
                   <span className="flex shrink-0 flex-col gap-2 opacity-60 transition-opacity group-hover:opacity-100">
@@ -240,7 +266,7 @@ const canalCorto = (canal: string) => (/meta|whats/i.test(canal) ? "WhatsApp" : 
  * Envíos del día según la planilla «Cronograma de envíos 1135-1142».
  * Admin: detalle completo y acceso a editar la planilla. Equipo: versión simple (cartera, qué sale y por dónde).
  */
-function Cronograma({ envios, admin, error }: { envios: Envio[]; admin: boolean; error: boolean }) {
+function Cronograma({ envios, admin, error, pie }: { envios: Envio[]; admin: boolean; error: boolean; pie: React.ReactNode }) {
   const reales = envios.filter((e) => e.cartera && e.cartera !== "—");
   const sinEnvio = envios.length > 0 && reales.length === 0;
   if (!admin && (error || envios.length === 0)) return null;
@@ -299,6 +325,61 @@ function Cronograma({ envios, admin, error }: { envios: Envio[]; admin: boolean;
             );
           })}
         </ul>
+      )}
+      {(reales.length > 0 || sinEnvio) && pie}
+    </div>
+  );
+}
+
+type Lectura = { clave: string; user_id: string; nombre: string | null; emoji: string };
+const LEIDO = [
+  { e: "👀", t: "Visto" },
+  { e: "👍", t: "Entendido" },
+  { e: "✅", t: "Hecho" },
+];
+
+/** Reacciones para saber quién leyó cada novedad. Muestra los nombres de quienes reaccionaron. */
+function Lecturas({ clave, filas, uid }: { clave: string; filas: Lectura[]; uid: string | null }) {
+  const qc = useQueryClient();
+  const [busy, setBusy] = useState(false);
+  const toggle = async (emoji: string) => {
+    if (!uid || busy) return;
+    setBusy(true);
+    const mia = filas.some((f) => f.user_id === uid && f.emoji === emoji);
+    const { error } = mia
+      ? await supabase.from("plan_lecturas").delete().eq("clave", clave).eq("user_id", uid).eq("emoji", emoji)
+      : await supabase.from("plan_lecturas").insert({ clave, user_id: uid, emoji, nombre: await miNombre() });
+    setBusy(false);
+    if (error) toast.error("No se pudo guardar");
+    qc.invalidateQueries({ queryKey: ["plan_lecturas"] });
+  };
+  const quienes = [...new Set(filas.map((f) => (f.nombre || "Alguien").split(" ")[0]))];
+  return (
+    <div className="mt-2 flex flex-wrap items-center gap-1.5">
+      {LEIDO.map(({ e, t }) => {
+        const n = filas.filter((f) => f.emoji === e).length;
+        const mia = filas.some((f) => f.emoji === e && f.user_id === uid);
+        const nombres = filas.filter((f) => f.emoji === e).map((f) => f.nombre || "Alguien").join(", ");
+        return (
+          <button
+            key={e}
+            type="button"
+            onClick={() => void toggle(e)}
+            title={nombres ? `${t}: ${nombres}` : t}
+            aria-pressed={mia}
+            className={cn(
+              "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs transition-colors",
+              mia ? "border-primary bg-primary/10 font-semibold" : "border-border hover:bg-secondary",
+            )}
+          >
+            {e} <span>{t}</span>{n > 0 && <span className="text-muted-foreground">{n}</span>}
+          </button>
+        );
+      })}
+      {quienes.length > 0 && (
+        <span className="text-[11px] text-muted-foreground">
+          Lo vieron: {quienes.slice(0, 5).join(", ")}{quienes.length > 5 ? ` y ${quienes.length - 5} más` : ""}
+        </span>
       )}
     </div>
   );
