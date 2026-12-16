@@ -630,6 +630,33 @@ export type Database = {
         }
         Relationships: []
       }
+      gallery_comments: {
+        Row: {
+          author_name: string | null
+          body: string
+          created_at: string
+          id: string
+          photo_id: string
+          user_id: string
+        }
+        Insert: {
+          author_name?: string | null
+          body: string
+          created_at?: string
+          id?: string
+          photo_id: string
+          user_id?: string
+        }
+        Update: {
+          author_name?: string | null
+          body?: string
+          created_at?: string
+          id?: string
+          photo_id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       gallery_photos: {
         Row: {
           author_id: string | null
@@ -654,6 +681,30 @@ export type Database = {
           created_at?: string
           id?: string
           url?: string
+        }
+        Relationships: []
+      }
+      gallery_reactions: {
+        Row: {
+          created_at: string
+          emoji: string
+          id: string
+          photo_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          emoji: string
+          id?: string
+          photo_id: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          emoji?: string
+          id?: string
+          photo_id?: string
+          user_id?: string
         }
         Relationships: []
       }

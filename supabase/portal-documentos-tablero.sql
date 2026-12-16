@@ -734,7 +734,63 @@ GRANT EXECUTE ON FUNCTION public.mis_saludos_cumple(date) TO authenticated;
 
 
 -- ---------------------------------------------------------------------
--- 14. Verificación (debería listar todo en "ok")
+-- 14. Fotos del equipo: reacciones y comentarios.
+--     Todo el equipo reacciona y comenta; cada uno borra lo suyo y
+--     admin/senior pueden borrar cualquier comentario (moderación).
+--     Se suman a Realtime para que se vean al instante.
+-- ---------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS public.gallery_reactions (
+  id         uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  photo_id   uuid NOT NULL REFERENCES public.gallery_photos(id) ON DELETE CASCADE,
+  user_id    uuid NOT NULL DEFAULT auth.uid(),
+  emoji      text NOT NULL CHECK (length(emoji) BETWEEN 1 AND 16),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (photo_id, user_id, emoji)
+);
+CREATE TABLE IF NOT EXISTS public.gallery_comments (
+  id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  photo_id    uuid NOT NULL REFERENCES public.gallery_photos(id) ON DELETE CASCADE,
+  user_id     uuid NOT NULL DEFAULT auth.uid(),
+  author_name text,
+  body        text NOT NULL CHECK (length(btrim(body)) BETWEEN 1 AND 500),
+  created_at  timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS gallery_reactions_photo_idx ON public.gallery_reactions (photo_id);
+CREATE INDEX IF NOT EXISTS gallery_comments_photo_idx ON public.gallery_comments (photo_id, created_at);
+GRANT SELECT, INSERT, DELETE ON public.gallery_reactions, public.gallery_comments TO authenticated;
+ALTER TABLE public.gallery_reactions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.gallery_comments ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS gr_read ON public.gallery_reactions;
+CREATE POLICY gr_read ON public.gallery_reactions FOR SELECT TO authenticated USING (public.is_firm_member());
+DROP POLICY IF EXISTS gr_insert ON public.gallery_reactions;
+CREATE POLICY gr_insert ON public.gallery_reactions FOR INSERT TO authenticated WITH CHECK (user_id = auth.uid() AND public.is_firm_member());
+DROP POLICY IF EXISTS gr_delete ON public.gallery_reactions;
+CREATE POLICY gr_delete ON public.gallery_reactions FOR DELETE TO authenticated USING (user_id = auth.uid());
+
+DROP POLICY IF EXISTS gc_read ON public.gallery_comments;
+CREATE POLICY gc_read ON public.gallery_comments FOR SELECT TO authenticated USING (public.is_firm_member());
+DROP POLICY IF EXISTS gc_insert ON public.gallery_comments;
+CREATE POLICY gc_insert ON public.gallery_comments FOR INSERT TO authenticated WITH CHECK (user_id = auth.uid() AND public.is_firm_member());
+DROP POLICY IF EXISTS gc_delete ON public.gallery_comments;
+CREATE POLICY gc_delete ON public.gallery_comments FOR DELETE TO authenticated USING (user_id = auth.uid() OR public.can_edit(auth.uid()));
+
+-- Realtime (si la publicación existe y la tabla todavía no está).
+DO $$
+DECLARE t text;
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_publication WHERE pubname = 'supabase_realtime') THEN
+    FOREACH t IN ARRAY ARRAY['gallery_photos', 'gallery_reactions', 'gallery_comments'] LOOP
+      IF NOT EXISTS (SELECT 1 FROM pg_publication_tables WHERE pubname = 'supabase_realtime' AND schemaname = 'public' AND tablename = t) THEN
+        EXECUTE format('ALTER PUBLICATION supabase_realtime ADD TABLE public.%I', t);
+      END IF;
+    END LOOP;
+  END IF;
+END $$;
+
+
+-- ---------------------------------------------------------------------
+-- 15. Verificación (debería listar todo en "ok")
 -- ---------------------------------------------------------------------
 SELECT x.objeto, CASE WHEN x.existe THEN 'ok' ELSE 'FALTA' END AS estado
 FROM (VALUES
@@ -753,6 +809,7 @@ FROM (VALUES
   ('plan del día',                  to_regclass('public.plan_dia') IS NOT NULL),
   ('encuestas',                     to_regclass('public.encuesta_respuestas') IS NOT NULL AND to_regprocedure('public.encuestas_conteo()') IS NOT NULL),
   ('saludos de cumpleaños',         to_regclass('public.cumple_saludos') IS NOT NULL AND to_regprocedure('public.mis_saludos_cumple(date)') IS NOT NULL),
+  ('fotos: reacciones y comentarios', to_regclass('public.gallery_reactions') IS NOT NULL AND to_regclass('public.gallery_comments') IS NOT NULL),
   ('fichas sin repetir',            NOT EXISTS (SELECT 1 FROM public.staff_directory GROUP BY public.norm_nombre(full_name) HAVING count(*) > 1)),
   ('firmas y logos cargados (5)',   (SELECT count(*) FROM public.document_assets) >= 5)
 ) AS x(objeto, existe);
