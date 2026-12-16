@@ -83,16 +83,13 @@ export function GestionDelDia() {
     else refrescar();
   };
 
-  // Al equipo no le mostramos el bloque vacío; a admin/senior sí, para que puedan cargar.
-  if (!editor && items.length === 0) return null;
-
   const fechaTxt = new Date(hoy + "T12:00").toLocaleDateString("es-AR", { weekday: "long", day: "numeric", month: "long" });
 
   return (
     <div className="mt-4 overflow-hidden rounded-xl border border-border bg-gradient-to-br from-primary/[0.07] via-card to-card">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 px-4 py-3">
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-primary">Hoy en la gestión</p>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-primary">Plan del día · Hoy en la gestión</p>
           <p className="font-display text-lg leading-tight">{fechaTxt.charAt(0).toUpperCase() + fechaTxt.slice(1)}</p>
         </div>
         {editor && form === null && (
@@ -115,7 +112,11 @@ export function GestionDelDia() {
 
         {isError && <p className="text-sm text-muted-foreground">No se pudo cargar la gestión del día.</p>}
         {!isError && items.length === 0 && (
-          <p className="text-sm text-muted-foreground">Contá qué se está haciendo hoy: foco de gestión, campañas de Chattigo, mails o algo importante.</p>
+          <p className="text-sm text-muted-foreground">
+            {editor
+              ? "Contá qué se está haciendo hoy: foco de gestión, campañas de Chattigo, mails o algo importante. Tocá «Agregar novedad»."
+              : "Todavía no hay novedades de la gestión de hoy."}
+          </p>
         )}
         <ul className="grid gap-3 md:grid-cols-2">
           {items.map((i) => {
