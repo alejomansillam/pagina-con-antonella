@@ -74,7 +74,8 @@ export function GestionDelDia() {
   const { data: items = [], isError } = useQuery(planQuery(hoy));
   const { data: roles = [] } = useQuery(myRolesQuery);
   const editor = canEdit(roles);
-  const admin = roles.includes("admin");
+  // Detalle del cronograma y enlace para editarlo: administradores del portal (admin y senior).
+  const admin = editor;
   const leerCronograma = useServerFn(enviosCronograma);
   const { data: envios = [], isError: cronoError } = useQuery({
     queryKey: ["cronograma_envios", hoy],
