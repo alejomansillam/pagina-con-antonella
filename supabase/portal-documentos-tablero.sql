@@ -149,6 +149,10 @@ CREATE TABLE IF NOT EXISTS public.carteras (
   ranking text,
   updated_at timestamptz NOT NULL DEFAULT now()
 );
+-- Planes de pago tal como los registra quien arma el Excel (col. «Refinanciaciones
+-- Activas» de «tablero EQUIPO»): {"Equipo A": 274, …, "total": 718}.
+-- Vacío = se cuentan los planes activos a hoy de Hoja1.
+ALTER TABLE public.carteras ADD COLUMN IF NOT EXISTS planes_excel jsonb;
 
 -- 1135: se conservan los objetivos y la cobranza ya cargados
 DO $$
@@ -260,11 +264,14 @@ RETURNS void LANGUAGE sql SECURITY DEFINER SET search_path = public AS $$
          coalesce(_fecha, (now() AT TIME ZONE 'America/Argentina/Cordoba')::date),
          coalesce(g.equipo, ''),
          count(*)::int, count(*) FILTER (WHERE c.gestionada)::int, count(*) FILTER (WHERE c.positivo)::int,
-         count(*) FILTER (WHERE c.plan)::int, count(*) FILTER (WHERE c.con_pago)::int, now()
+         -- Planes: los del Excel (Refinanciaciones Activas) si están; si no, los de la exportación
+         coalesce((k.planes_excel ->> coalesce(g.equipo, 'total'))::numeric::int, count(*) FILTER (WHERE c.plan)::int),
+         count(*) FILTER (WHERE c.con_pago)::int, now()
   FROM public.tablero_cuentas c
   CROSS JOIN LATERAL (VALUES (c.equipo), (NULL::text)) AS g(equipo)
+  LEFT JOIN public.carteras k ON k.codigo = c.cartera
   WHERE c.cartera = _cartera
-  GROUP BY g.equipo
+  GROUP BY g.equipo, k.planes_excel
   ON CONFLICT (cartera, fecha, equipo) DO UPDATE SET padron = EXCLUDED.padron, gestionadas = EXCLUDED.gestionadas,
     positivos = EXCLUDED.positivos, planes = EXCLUDED.planes, pagos = EXCLUDED.pagos, cargado_at = EXCLUDED.cargado_at;
 $$;
@@ -358,6 +365,8 @@ GRANT EXECUTE ON FUNCTION public.import_tablero(text, jsonb, boolean, boolean, t
 
 -- ---------------------------------------------------------------------
 -- 7. Tablero diario · Resumen por cartera: total y por equipo (todo el equipo)
+--    Planes de pago: los cargados a mano en el Excel (Refinanciaciones
+--    Activas) cuando están; si no, los planes activos a hoy de Hoja1.
 -- ---------------------------------------------------------------------
 DROP FUNCTION IF EXISTS public.tablero_resumen();
 
@@ -370,17 +379,21 @@ BEGIN
   RETURN QUERY
   SELECT c.cartera, 'total'::text, 'Total'::text, NULL::text, count(*)::int,
          count(*) FILTER (WHERE c.gestionada)::int, count(*) FILTER (WHERE c.positivo)::int,
-         count(*) FILTER (WHERE c.plan)::int, count(*) FILTER (WHERE c.con_pago)::int,
+         coalesce((k.planes_excel ->> 'total')::numeric::int, count(*) FILTER (WHERE c.plan)::int),
+         count(*) FILTER (WHERE c.con_pago)::int,
          count(*) FILTER (WHERE c.cancela)::int, coalesce(sum(c.deuda), 0)
   FROM public.tablero_cuentas c
-  GROUP BY c.cartera
+  LEFT JOIN public.carteras k ON k.codigo = c.cartera
+  GROUP BY c.cartera, k.planes_excel
   UNION ALL
   SELECT c.cartera, 'equipo', coalesce(c.equipo, 'Sin equipo'), c.equipo, count(*)::int,
          count(*) FILTER (WHERE c.gestionada)::int, count(*) FILTER (WHERE c.positivo)::int,
-         count(*) FILTER (WHERE c.plan)::int, count(*) FILTER (WHERE c.con_pago)::int,
+         coalesce((k.planes_excel ->> coalesce(c.equipo, 'Sin equipo'))::numeric::int, count(*) FILTER (WHERE c.plan)::int),
+         count(*) FILTER (WHERE c.con_pago)::int,
          count(*) FILTER (WHERE c.cancela)::int, coalesce(sum(c.deuda), 0)
   FROM public.tablero_cuentas c
-  GROUP BY c.cartera, c.equipo;
+  LEFT JOIN public.carteras k ON k.codigo = c.cartera
+  GROUP BY c.cartera, c.equipo, k.planes_excel;
 END $$;
 REVOKE ALL ON FUNCTION public.tablero_resumen() FROM public, anon;
 GRANT EXECUTE ON FUNCTION public.tablero_resumen() TO authenticated;
@@ -832,6 +845,7 @@ FROM (VALUES
   ('función import_cancelaciones',  to_regprocedure('public.import_cancelaciones(jsonb,boolean,boolean,text,integer)') IS NOT NULL),
   ('función import_tablero',        to_regprocedure('public.import_tablero(text,jsonb,boolean,boolean,text,integer,date)') IS NOT NULL),
   ('función tablero_resumen',       to_regprocedure('public.tablero_resumen()') IS NOT NULL),
+  ('planes de pago del Excel',      EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'carteras' AND column_name = 'planes_excel')),
   ('historial del tablero',         to_regclass('public.tablero_historial') IS NOT NULL),
   ('función mi_equipo',             to_regprocedure('public.mi_equipo()') IS NOT NULL),
   ('equipo 111 (Rocío López)',      EXISTS (SELECT 1 FROM public.teams WHERE name = '111')),
