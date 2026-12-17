@@ -32,6 +32,8 @@ export type Config = {
   cobrado: number | null;
   pct_cobranza: number | null;
   ranking: string | null;
+  /** «Refinanciaciones Activas» cargadas a mano en el Excel: { "Equipo A": 274, …, total: 718 }. */
+  planes_excel?: Record<string, number> | null;
   updated_at: string;
 };
 
@@ -314,7 +316,11 @@ export async function leerExportacion(file: File) {
         equipo: String(r["Equipo de Gestión"] ?? "").trim() || "Sin equipo",
         gestionada: !vacio(r["Ultimo llamado"]),
         positivo: uno(r["Resultado llamado"]),
-        plan: !vacio(r["ID_plan"]),
+        // Plan activo a hoy: tiene cuota a vencer, la cuenta no canceló y el plan no figura caído.
+        plan:
+          !vacio(r["Fecha_vto_cuota"]) &&
+          !uno(r["Cancela deuda"]) &&
+          !/ca[ií]d/i.test(String(r["Situación"] ?? "")),
         con_pago: !vacio(r["Ultimo pago"]),
         cancela: uno(r["Cancela deuda"]),
         deuda: Number(r["Deuda"]) || 0,
@@ -359,6 +365,7 @@ export async function leerComoVamos(file: File): Promise<Partial<Config> | null>
     if (pctCob != null) out.pct_cobranza = pctCob;
     if (cobrado != null) out.cobrado = cobrado;
   }
+  out.planes_excel = leerRefinanciaciones(g);
   const ir = fila(/ranking/i);
   if (ir >= 0) {
     const meta = String(g[ir]?.[M] ?? "").trim();
@@ -369,6 +376,39 @@ export async function leerComoVamos(file: File): Promise<Partial<Config> | null>
   return Object.keys(out).length ? out : null;
 }
 
+/**
+ * Planes de pago tal como los registra quien arma el Excel: columna «Refinanciaciones Activas» de la tabla por
+ * equipo (misma fila que el equipo en la col. A, igual que la fórmula del Excel). null = no está cargada.
+ */
+function leerRefinanciaciones(g: unknown[][]): Record<string, number> | null {
+  const h = g.findIndex((r) => r?.some((v) => /refina/i.test(String(v ?? ""))) && /etiquetas/i.test(String(r?.[0] ?? "")));
+  if (h < 0) return null;
+  const col = (g[h] ?? []).findIndex((v) => /refina/i.test(String(v ?? "")));
+  const out: Record<string, number> = {};
+  for (let i = h + 1; i < g.length; i++) {
+    const etiqueta = String(g[i]?.[0] ?? "").trim();
+    if (!etiqueta) break;
+    const v = g[i]?.[col];
+    if (typeof v !== "number" || !Number.isFinite(v)) continue;
+    if (/total/i.test(etiqueta)) { out["total"] = v; break; }
+    out[etiqueta] = v;
+  }
+  if (out["total"] == null && Object.keys(out).length) out["total"] = Object.values(out).reduce((a, b) => a + b, 0);
+  return Object.keys(out).length ? out : null;
+}
+
+/** Guarda en la cartera lo cargado a mano en el Excel. Si la base todavía no tiene la columna de planes, sigue sin ella. */
+async function guardarManual(cartera: string, manual: Partial<Config>) {
+  const upd = (m: Partial<Config>) =>
+    supabase.from("carteras").update({ ...m, updated_at: new Date().toISOString() } as never).eq("codigo", cartera);
+  let { error } = await upd(manual);
+  if (error && /planes_excel/.test(error.message)) {
+    const { planes_excel: _omit, ...resto } = manual;
+    ({ error } = await upd(resto));
+  }
+  if (error) throw error;
+}
+
 export async function importarTablero(file: File, cartera: string, onProgress: (msg: string) => void) {
   onProgress("Leyendo Excel…");
   const { hoja, cuentas, total, padron, abogados } = await leerExportacion(file);
@@ -376,6 +416,11 @@ export async function importarTablero(file: File, cartera: string, onProgress: (
   if (abogados.length && !abogados.includes(cartera)) {
     throw new Error(`Este Excel es del abogado ${abogados.join(", ")}, no del ${cartera}. Elegí la pestaña correcta.`);
   }
+  // Primero lo cargado a mano (objetivos, cobranza y planes de pago): así la foto del día ya usa esos planes.
+  // Si el Excel no trae «Refinanciaciones Activas», se limpia y se cuentan los planes activos a hoy de Hoja1.
+  const manual = { planes_excel: null, ...(await leerComoVamos(file)) } as Partial<Config>;
+  onProgress("Actualizando cobranza, objetivos y planes de pago…");
+  await guardarManual(cartera, manual);
   const CHUNK = 2500;
   for (let i = 0; i < cuentas.length; i += CHUNK) {
     onProgress(`Guardando ${Math.min(i + CHUNK, cuentas.length).toLocaleString("es-AR")} de ${cuentas.length.toLocaleString("es-AR")}…`);
@@ -388,16 +433,6 @@ export async function importarTablero(file: File, cartera: string, onProgress: (
       _total: total,
       _padron: padron,
     });
-    if (error) throw error;
-  }
-  // Cobranza, ranking y objetivos cargados a mano en «tablero EQUIPO»
-  const manual = await leerComoVamos(file);
-  if (manual) {
-    onProgress("Actualizando cobranza y objetivos…");
-    const { error } = await supabase
-      .from("carteras")
-      .update({ ...manual, updated_at: new Date().toISOString() })
-      .eq("codigo", cartera);
     if (error) throw error;
   }
   return { cuentas: cuentas.length, manual };

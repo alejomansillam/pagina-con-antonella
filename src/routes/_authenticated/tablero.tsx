@@ -63,7 +63,10 @@ function Carga({ datos }: { datos: CarteraTablero }) {
       const { cuentas, manual } = await importarTablero(file, config.codigo, setProgress);
       toast.success(
         `${nombreCartera(config)} actualizado: ${cuentas.toLocaleString("es-AR")} cuentas` +
-          (manual?.cobrado != null ? " · cobranza tomada del Excel" : ""),
+          (manual?.cobrado != null ? " · cobranza tomada del Excel" : "") +
+          (manual?.planes_excel?.["total"] != null
+            ? ` · ${manual.planes_excel["total"].toLocaleString("es-AR")} planes de pago (Refinanciaciones Activas)`
+            : ""),
       );
       await qc.invalidateQueries({ queryKey: tableroQuery.queryKey });
     } catch (e) {
@@ -80,7 +83,7 @@ function Carga({ datos }: { datos: CarteraTablero }) {
         <FileSpreadsheet className="size-5 text-gold" aria-hidden /> Actualizar {nombreCartera(config)}
       </h2>
       <p className="text-sm text-muted-foreground">
-        Subí el <strong>Tablero de control</strong> o la exportación del día. Las cuentas salen de <strong>Hoja1</strong> y la cobranza, el ranking y los objetivos de <strong>tablero EQUIPO</strong> (lo que cargaste a mano en el Excel). Las hojas «antes de rotar» se ignoran.
+        Subí el <strong>Tablero de control</strong> o la exportación del día. Las cuentas salen de <strong>Hoja1</strong> y la cobranza, el ranking, los objetivos y los planes de pago («Refinanciaciones Activas») de <strong>tablero EQUIPO</strong> (lo que se cargó a mano en el Excel). Si no están, los planes activos a hoy se cuentan de Hoja1. Las hojas «antes de rotar» se ignoran.
       </p>
       <p className="text-xs text-muted-foreground">
         {carga
