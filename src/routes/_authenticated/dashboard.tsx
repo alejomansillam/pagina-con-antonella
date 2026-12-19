@@ -11,6 +11,9 @@ import {
   CalendarDays,
   TrendingUp,
   UserRound,
+  Users,
+  GraduationCap,
+  BookOpen,
 } from "lucide-react";
 
 import {
@@ -39,7 +42,7 @@ import { BankAccounts } from "@/components/bank-accounts";
 import { OfficialLines } from "@/components/official-lines";
 import { KudosWall } from "@/components/kudos-wall";
 import { Gallery } from "@/components/gallery";
-
+import { Seccion } from "@/components/seccion";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({
@@ -143,7 +146,11 @@ function Dashboard() {
           className="pointer-events-none absolute -right-6 top-1/2 hidden h-44 -translate-y-1/2 opacity-[0.035] mix-blend-screen md:block"
         />
         <p className="eyebrow relative">
-          {new Date().toLocaleDateString("es-AR", { weekday: "long", day: "numeric", month: "long" })}
+          {new Date().toLocaleDateString("es-AR", {
+            weekday: "long",
+            day: "numeric",
+            month: "long",
+          })}
         </p>
         <span className="gold-rule relative mt-3" aria-hidden />
         <h1 className="relative mt-4 font-display text-4xl leading-tight md:text-5xl">
@@ -153,7 +160,9 @@ function Dashboard() {
         <TuDia />
         {required.length > 0 && (
           <p className="relative mt-4 inline-flex items-center gap-2 rounded-full border border-gold/40 bg-gold/10 px-3 py-1 text-xs font-medium text-gold-soft">
-            {complete ? "🎉 Completaste todas tus lecturas obligatorias" : `📚 Llevás ${done} de ${required.length} lecturas obligatorias`}
+            {complete
+              ? "🎉 Completaste todas tus lecturas obligatorias"
+              : `📚 Llevás ${done} de ${required.length} lecturas obligatorias`}
           </p>
         )}
         <div className="relative mt-5 flex flex-wrap gap-2">
@@ -195,136 +204,240 @@ function Dashboard() {
         </div>
       </div>
 
-      <section className="surface p-5">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-          Sistema de escritorio Windows
-        </p>
-        <p className="mt-1 text-sm">
-          Gestión de Mora (GM) se abre en tu puesto al iniciar sesión en Windows: no tiene acceso web.
-        </p>
-        <Link
-          to="/article/$slug"
-          params={{ slug: "manual-gestion-de-mora" }}
-          className="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold hover:underline"
-        >
-          Ver manual y criterios de carga <ArrowRight className="size-4" aria-hidden />
-        </Link>
-      </section>
-
-      <div className="grid gap-6 lg:grid-cols-[2fr_1fr]">
+      <Seccion
+        id="equipo"
+        titulo="Equipo y fotos"
+        resumen="Reconocimientos y fotos del equipo."
+        icono={<Users className="size-5" aria-hidden />}
+      >
         <KudosWall />
+        <Gallery limite={8} />
+      </Seccion>
+
+      <Seccion
+        id="capacitacion"
+        titulo="Tu capacitación"
+        resumen={
+          required.length
+            ? `${done} de ${required.length} lecturas obligatorias · ruta de inducción`
+            : "Lecturas y ruta de inducción"
+        }
+        icono={<GraduationCap className="size-5" aria-hidden />}
+      >
+        <section className="surface p-6">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <p className="text-sm font-medium text-muted-foreground">Checklist de capacitación</p>
+              <p className="font-display text-2xl">
+                {done} de {required.length} completadas
+              </p>
+            </div>
+            <span className="font-display text-3xl text-primary">{pct}%</span>
+          </div>
+          <Progress value={pct} className="mt-4" />
+
+          {complete && (
+            <p className="mt-4 inline-flex items-center gap-2 rounded-full bg-n3 px-3 py-1.5 text-sm font-semibold text-n3-foreground">
+              <PartyPopper className="size-4" aria-hidden />
+              ¡Capacitación completa! Ya leíste todo lo obligatorio.
+            </p>
+          )}
+
+          <ul className="mt-6 grid gap-3 stagger-children sm:grid-cols-2 lg:grid-cols-3">
+            {categories.map((category) => {
+              const items = required.filter((a) => a.category_id === category.id);
+              const read = items.filter((a) => readIds.has(a.id)).length;
+              const value = items.length ? Math.round((read / items.length) * 100) : 0;
+              return (
+                <li
+                  key={category.id}
+                  className="rounded-xl border border-border p-4 transition-colors hover:border-primary/40"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <Link
+                      to="/category/$slug"
+                      params={{ slug: category.slug }}
+                      className="text-sm font-semibold hover:underline"
+                    >
+                      {category.name}
+                    </Link>
+                    <span
+                      className={cn(
+                        "rounded-full px-2 py-0.5 text-[0.68rem] font-semibold",
+                        tintFor(category.accent),
+                      )}
+                    >
+                      {read}/{items.length}
+                    </span>
+                  </div>
+                  <Progress value={value} className="mt-3 h-1.5" />
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+
+        <section>
+          <h2 className="font-display text-2xl">Qué leer ahora</h2>
+          {isLoading ? (
+            <p className="mt-3 text-sm text-muted-foreground">Cargando tu ruta…</p>
+          ) : next.length === 0 ? (
+            <p className="mt-3 text-sm text-muted-foreground">
+              No queda lectura obligatoria pendiente. Podés explorar el material complementario en
+              Capacitación.
+            </p>
+          ) : (
+            <ul className="mt-4 space-y-3 stagger-children">
+              {next.map((article) => (
+                <li
+                  key={article.id}
+                  className="surface surface-lift flex flex-wrap items-center gap-3 p-4"
+                >
+                  <div className="min-w-0 flex-1">
+                    <Link
+                      to="/article/$slug"
+                      params={{ slug: article.slug }}
+                      className="font-semibold hover:underline"
+                    >
+                      {article.title}
+                    </Link>
+                    <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">
+                      {article.summary}
+                    </p>
+                  </div>
+                  <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+                    <Clock className="size-3.5" aria-hidden />
+                    {article.reading_minutes} min
+                  </span>
+                  <BookmarkButton articleId={article.id} />
+                  <Button asChild size="sm">
+                    <Link to="/article/$slug" params={{ slug: article.slug }}>
+                      Leer <ArrowRight className="size-4" aria-hidden />
+                    </Link>
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <OnboardingPath />
+      </Seccion>
+
+      <Seccion
+        id="datos-utiles"
+        titulo="Datos útiles y accesos"
+        resumen="Lo importante, cuentas bancarias, líneas oficiales, sistemas e instancias de cartera."
+        icono={<BookOpen className="size-5" aria-hidden />}
+        abierta={false}
+      >
         <section className="surface p-5">
           <h2 className="font-display text-xl">Lo importante que tenés que saber</h2>
           <ul className="mt-3 space-y-2 text-sm">
             {IMPORTANT.map((i) => (
               <li key={i.label}>
-                <Link to={i.to} className="group flex items-center justify-between gap-2 rounded-lg border border-border p-3 hover:border-primary/40">
+                <Link
+                  to={i.to}
+                  className="group flex items-center justify-between gap-2 rounded-lg border border-border p-3 hover:border-primary/40"
+                >
                   <span>{i.label}</span>
-                  <ArrowRight className="size-4 text-primary transition-transform group-hover:translate-x-1" aria-hidden />
+                  <ArrowRight
+                    className="size-4 text-primary transition-transform group-hover:translate-x-1"
+                    aria-hidden
+                  />
                 </Link>
               </li>
             ))}
           </ul>
         </section>
-      </div>
 
-      <Gallery />
-
-      <BankAccounts />
-
-      <OfficialLines />
-
-      <OnboardingPath />
-
-
-      <section>
-        <h2 className="flex items-center gap-2 font-display text-2xl">
-          <TrendingUp className="size-5 text-primary" aria-hidden /> Instancias de cartera
-        </h2>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Ventana de recupero de tres meses. Cada instancia tiene su criterio de negociación.
-        </p>
-        <div className="mt-4 grid gap-4 stagger-children md:grid-cols-3">
-          {PADRONES.map((p) => (
-            <Link key={p.code} to="/padrones" className="surface surface-lift block p-5">
-              <span
-                className={cn(
-                  "inline-flex size-9 items-center justify-center rounded-lg font-display text-sm font-bold",
-                  p.className,
-                )}
-              >
-                {p.code}
-              </span>
-              <p className="mt-3 text-sm font-semibold">{p.label}</p>
-              <p className="mt-1 text-sm text-muted-foreground">{p.detail}</p>
-            </Link>
-          ))}
-        </div>
-      </section>
-
-      <SystemsHub knownSlugs={new Set(articles.map((a) => a.slug))} />
-
-      <section className="surface p-6">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <p className="text-sm font-medium text-muted-foreground">Checklist de capacitación</p>
-            <p className="font-display text-2xl">
-              {done} de {required.length} completadas
-            </p>
-          </div>
-          <span className="font-display text-3xl text-primary">{pct}%</span>
-        </div>
-        <Progress value={pct} className="mt-4" />
-
-        {complete && (
-          <p className="mt-4 inline-flex items-center gap-2 rounded-full bg-n3 px-3 py-1.5 text-sm font-semibold text-n3-foreground">
-            <PartyPopper className="size-4" aria-hidden />
-            ¡Capacitación completa! Ya leíste todo lo obligatorio.
+        <section className="surface p-5">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+            Sistema de escritorio Windows
           </p>
+          <p className="mt-1 text-sm">
+            Gestión de Mora (GM) se abre en tu puesto al iniciar sesión en Windows: no tiene acceso
+            web.
+          </p>
+          <Link
+            to="/article/$slug"
+            params={{ slug: "manual-gestion-de-mora" }}
+            className="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold hover:underline"
+          >
+            Ver manual y criterios de carga <ArrowRight className="size-4" aria-hidden />
+          </Link>
+        </section>
+
+        <BankAccounts />
+        <OfficialLines />
+        <section>
+          <h2 className="flex items-center gap-2 font-display text-2xl">
+            <TrendingUp className="size-5 text-primary" aria-hidden /> Instancias de cartera
+          </h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Ventana de recupero de tres meses. Cada instancia tiene su criterio de negociación.
+          </p>
+          <div className="mt-4 grid gap-4 stagger-children md:grid-cols-3">
+            {PADRONES.map((p) => (
+              <Link key={p.code} to="/padrones" className="surface surface-lift block p-5">
+                <span
+                  className={cn(
+                    "inline-flex size-9 items-center justify-center rounded-lg font-display text-sm font-bold",
+                    p.className,
+                  )}
+                >
+                  {p.code}
+                </span>
+                <p className="mt-3 text-sm font-semibold">{p.label}</p>
+                <p className="mt-1 text-sm text-muted-foreground">{p.detail}</p>
+              </Link>
+            ))}
+          </div>
+        </section>
+
+        <SystemsHub knownSlugs={new Set(articles.map((a) => a.slug))} />
+
+        {tools.length > 0 && (
+          <section>
+            <h2 className="font-display text-2xl">Accesos directos a herramientas</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Abrí el sistema o consultá su guía paso a paso.
+            </p>
+            <ul className="mt-4 grid gap-3 stagger-children sm:grid-cols-2">
+              {tools.map((tool) => (
+                <li key={tool.id} className="surface surface-lift p-4">
+                  <p className="font-semibold">{tool.title}</p>
+                  <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{tool.summary}</p>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <Button asChild size="sm">
+                      <a href={tool.external_url!} target="_blank" rel="noreferrer noopener">
+                        {tool.external_label ?? "Abrir"}{" "}
+                        <ExternalLink className="size-3.5" aria-hidden />
+                      </a>
+                    </Button>
+                    <Button asChild size="sm" variant="outline">
+                      <Link to="/article/$slug" params={{ slug: tool.slug }}>
+                        Ver guía
+                      </Link>
+                    </Button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
         )}
 
-        <ul className="mt-6 grid gap-3 stagger-children sm:grid-cols-2 lg:grid-cols-3">
-          {categories.map((category) => {
-            const items = required.filter((a) => a.category_id === category.id);
-            const read = items.filter((a) => readIds.has(a.id)).length;
-            const value = items.length ? Math.round((read / items.length) * 100) : 0;
-            return (
-              <li key={category.id} className="rounded-xl border border-border p-4 transition-colors hover:border-primary/40">
-                <div className="flex items-center justify-between gap-2">
-                  <Link
-                    to="/category/$slug"
-                    params={{ slug: category.slug }}
-                    className="text-sm font-semibold hover:underline"
-                  >
-                    {category.name}
-                  </Link>
-                  <span
-                    className={cn("rounded-full px-2 py-0.5 text-[0.68rem] font-semibold", tintFor(category.accent))}
-                  >
-                    {read}/{items.length}
-                  </span>
-                </div>
-                <Progress value={value} className="mt-3 h-1.5" />
-              </li>
-            );
-          })}
-        </ul>
-      </section>
-
-      <section>
-        <h2 className="font-display text-2xl">Qué leer ahora</h2>
-        {isLoading ? (
-          <p className="mt-3 text-sm text-muted-foreground">Cargando tu ruta…</p>
-        ) : next.length === 0 ? (
-          <p className="mt-3 text-sm text-muted-foreground">
-            No queda lectura obligatoria pendiente. Podés explorar el material complementario en
-            Capacitación.
-          </p>
-        ) : (
-          <ul className="mt-4 space-y-3 stagger-children">
-            {next.map((article) => (
-              <li key={article.id} className="surface surface-lift flex flex-wrap items-center gap-3 p-4">
-                <div className="min-w-0 flex-1">
+        {savedArticles.length > 0 && (
+          <section>
+            <div className="flex items-end justify-between gap-3">
+              <h2 className="font-display text-2xl">Guardados recientes</h2>
+              <Link to="/saved" className="text-sm underline hover:text-foreground">
+                Ver todos
+              </Link>
+            </div>
+            <ul className="mt-4 grid gap-3 stagger-children sm:grid-cols-3">
+              {savedArticles.map((article) => (
+                <li key={article.id} className="surface surface-lift p-4">
                   <Link
                     to="/article/$slug"
                     params={{ slug: article.slug }}
@@ -332,77 +445,15 @@ function Dashboard() {
                   >
                     {article.title}
                   </Link>
-                  <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{article.summary}</p>
-                </div>
-                <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
-                  <Clock className="size-3.5" aria-hidden />
-                  {article.reading_minutes} min
-                </span>
-                <BookmarkButton articleId={article.id} />
-                <Button asChild size="sm">
-                  <Link to="/article/$slug" params={{ slug: article.slug }}>
-                    Leer <ArrowRight className="size-4" aria-hidden />
-                  </Link>
-                </Button>
-              </li>
-            ))}
-          </ul>
+                  <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">
+                    {article.summary}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          </section>
         )}
-      </section>
-
-      {tools.length > 0 && (
-        <section>
-          <h2 className="font-display text-2xl">Accesos directos a herramientas</h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Abrí el sistema o consultá su guía paso a paso.
-          </p>
-          <ul className="mt-4 grid gap-3 stagger-children sm:grid-cols-2">
-            {tools.map((tool) => (
-              <li key={tool.id} className="surface surface-lift p-4">
-                <p className="font-semibold">{tool.title}</p>
-                <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{tool.summary}</p>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  <Button asChild size="sm">
-                    <a href={tool.external_url!} target="_blank" rel="noreferrer noopener">
-                      {tool.external_label ?? "Abrir"} <ExternalLink className="size-3.5" aria-hidden />
-                    </a>
-                  </Button>
-                  <Button asChild size="sm" variant="outline">
-                    <Link to="/article/$slug" params={{ slug: tool.slug }}>
-                      Ver guía
-                    </Link>
-                  </Button>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      {savedArticles.length > 0 && (
-        <section>
-          <div className="flex items-end justify-between gap-3">
-            <h2 className="font-display text-2xl">Guardados recientes</h2>
-            <Link to="/saved" className="text-sm underline hover:text-foreground">
-              Ver todos
-            </Link>
-          </div>
-          <ul className="mt-4 grid gap-3 stagger-children sm:grid-cols-3">
-            {savedArticles.map((article) => (
-              <li key={article.id} className="surface surface-lift p-4">
-                <Link
-                  to="/article/$slug"
-                  params={{ slug: article.slug }}
-                  className="font-semibold hover:underline"
-                >
-                  {article.title}
-                </Link>
-                <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{article.summary}</p>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      </Seccion>
     </div>
   );
 }
