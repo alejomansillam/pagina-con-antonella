@@ -858,3 +858,14 @@ FROM (VALUES
   ('fichas sin repetir',            NOT EXISTS (SELECT 1 FROM public.staff_directory GROUP BY public.norm_nombre(full_name) HAVING count(*) > 1)),
   ('firmas y logos cargados (5)',   (SELECT count(*) FROM public.document_assets) >= 5)
 ) AS x(objeto, existe);
+
+-- ---------------------------------------------------------------------
+-- 17. Fotos del equipo · Categoría (opcional; no modifica fotos existentes)
+-- ---------------------------------------------------------------------
+
+ALTER TABLE public.gallery_photos ADD COLUMN IF NOT EXISTS category text;
+
+-- Solo valores de la lista del portal (o vacío)
+ALTER TABLE public.gallery_photos DROP CONSTRAINT IF EXISTS gallery_photos_category_check;
+ALTER TABLE public.gallery_photos ADD CONSTRAINT gallery_photos_category_check
+  CHECK (category IS NULL OR category IN ('Festejos', 'Equipo', 'Capacitación', 'Oficina', 'Otras'));
