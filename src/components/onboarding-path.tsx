@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import {
   CheckCircle2,
+  ChevronDown,
   Circle,
   Compass,
   ExternalLink,
@@ -25,6 +26,7 @@ import { cn } from "@/lib/utils";
 
 export function OnboardingPath({ className }: { className?: string }) {
   const [state, setState] = useState<OnboardingState>({ days: [], checkpoint: [] });
+  const [verCompletados, setVerCompletados] = useState(false);
 
   useEffect(() => {
     setState(readOnboarding());
@@ -50,6 +52,8 @@ export function OnboardingPath({ className }: { className?: string }) {
   };
 
   const pct = Math.round((state.days.length / ONBOARDING_STEPS.length) * 100);
+  const pendientes = ONBOARDING_STEPS.filter((st) => !state.days.includes(st.day));
+  const completados = ONBOARDING_STEPS.filter((st) => state.days.includes(st.day));
   const checkPct = Math.round((state.checkpoint.length / CHECKPOINT.length) * 100);
 
   return (
@@ -77,93 +81,41 @@ export function OnboardingPath({ className }: { className?: string }) {
           </div>
         </div>
 
-        <ol className="mt-6 grid gap-4 stagger-children lg:grid-cols-2">
-          {ONBOARDING_STEPS.map((step) => {
-            const done = state.days.includes(step.day);
-            return (
-              <li
-                key={step.day}
+        {pendientes.length === 0 && (
+          <p className="mt-6 flex items-center gap-2 rounded-xl border border-primary/40 bg-primary/5 p-4 text-sm font-medium">
+            <CheckCircle2 className="size-5 text-primary" aria-hidden /> Completaste los{" "}
+            {ONBOARDING_STEPS.length} días de la ruta. 🎉
+          </p>
+        )}
+        {pendientes.length > 0 && (
+          <ol className="mt-6 grid gap-4 stagger-children lg:grid-cols-2">
+            {pendientes.map(paso)}
+          </ol>
+        )}
+
+        {completados.length > 0 && (
+          <div className="mt-5 rounded-xl border border-dashed border-border">
+            <button
+              type="button"
+              onClick={() => setVerCompletados((v) => !v)}
+              aria-expanded={verCompletados}
+              className="flex w-full items-center gap-2 rounded-xl px-4 py-3 text-left text-sm font-medium hover:bg-secondary/60"
+            >
+              <CheckCircle2 className="size-4 text-primary" aria-hidden />
+              <span className="flex-1">Completados / Historial ({completados.length})</span>
+              <ChevronDown
                 className={cn(
-                  "rounded-xl border p-5 transition-colors",
-                  done ? "border-primary/40 bg-primary/5" : "border-border bg-card",
+                  "size-4 text-muted-foreground transition-transform",
+                  verCompletados && "rotate-180",
                 )}
-              >
-                <div className="flex items-center gap-3">
-                  <span className="inline-flex size-9 items-center justify-center rounded-lg border border-border font-display text-sm font-bold">
-                    D{step.day}
-                  </span>
-                  <div className="min-w-0">
-                    <p className="font-semibold">{step.title}</p>
-                    <p className="truncate text-xs text-muted-foreground">{step.focus}</p>
-                  </div>
-                </div>
-
-                <ul className="mt-4 space-y-2">
-                  {step.tasks.map((t) => (
-                    <li key={t} className="flex gap-2 text-sm">
-                      <span aria-hidden className="mt-2 size-1.5 shrink-0 rounded-full bg-accent" />
-                      <span>{t}</span>
-                    </li>
-                  ))}
-                </ul>
-
-                {step.links.length > 0 && (
-                  <div className="mt-4 flex flex-wrap gap-2">
-                    {step.links.map((l) => {
-                      const cls =
-                        "inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1 text-xs font-semibold hover:bg-muted";
-                      if (l.articleSlug)
-                        return (
-                          <Link
-                            key={l.label}
-                            to="/article/$slug"
-                            params={{ slug: l.articleSlug }}
-                            className={cls}
-                          >
-                            {l.label}
-                          </Link>
-                        );
-                      if (l.to)
-                        return (
-                          <Link key={l.label} to={l.to} className={cls}>
-                            {l.label}
-                          </Link>
-                        );
-                      return (
-                        <a
-                          key={l.label}
-                          href={l.url}
-                          target="_blank"
-                          rel="noreferrer"
-                          className={cls}
-                        >
-                          {l.label} <ExternalLink className="size-3" aria-hidden />
-                        </a>
-                      );
-                    })}
-                  </div>
-                )}
-
-                <Button
-                  size="sm"
-                  variant={done ? "secondary" : "default"}
-                  className="mt-4 w-full"
-                  onClick={() => toggleDay(step.day)}
-                >
-                  {done ? (
-                    <>
-                      <CheckCircle2 className="size-4" aria-hidden /> Día completado
-                    </>
-                  ) : (
-                    <>
-                      <Circle className="size-4" aria-hidden /> Marcar día completado
-                    </>
-                  )}
-                </Button>
-              </li>
-            );
-          })}
-        </ol>
+                aria-hidden
+              />
+            </button>
+            {verCompletados && (
+              <ol className="grid gap-4 px-4 pb-4 lg:grid-cols-2">{completados.map(paso)}</ol>
+            )}
+          </div>
+        )}
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
@@ -273,4 +225,84 @@ export function OnboardingPath({ className }: { className?: string }) {
       </div>
     </section>
   );
+
+  function paso(step: (typeof ONBOARDING_STEPS)[number]) {
+    const done = state.days.includes(step.day);
+    return (
+      <li
+        key={step.day}
+        className={cn(
+          "rounded-xl border p-5 transition-colors",
+          done ? "border-primary/40 bg-primary/5" : "border-border bg-card",
+        )}
+      >
+        <div className="flex items-center gap-3">
+          <span className="inline-flex size-9 items-center justify-center rounded-lg border border-border font-display text-sm font-bold">
+            D{step.day}
+          </span>
+          <div className="min-w-0">
+            <p className="font-semibold">{step.title}</p>
+            <p className="truncate text-xs text-muted-foreground">{step.focus}</p>
+          </div>
+        </div>
+
+        <ul className="mt-4 space-y-2">
+          {step.tasks.map((t) => (
+            <li key={t} className="flex gap-2 text-sm">
+              <span aria-hidden className="mt-2 size-1.5 shrink-0 rounded-full bg-accent" />
+              <span>{t}</span>
+            </li>
+          ))}
+        </ul>
+
+        {step.links.length > 0 && (
+          <div className="mt-4 flex flex-wrap gap-2">
+            {step.links.map((l) => {
+              const cls =
+                "inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1 text-xs font-semibold hover:bg-muted";
+              if (l.articleSlug)
+                return (
+                  <Link
+                    key={l.label}
+                    to="/article/$slug"
+                    params={{ slug: l.articleSlug }}
+                    className={cls}
+                  >
+                    {l.label}
+                  </Link>
+                );
+              if (l.to)
+                return (
+                  <Link key={l.label} to={l.to} className={cls}>
+                    {l.label}
+                  </Link>
+                );
+              return (
+                <a key={l.label} href={l.url} target="_blank" rel="noreferrer" className={cls}>
+                  {l.label} <ExternalLink className="size-3" aria-hidden />
+                </a>
+              );
+            })}
+          </div>
+        )}
+
+        <Button
+          size="sm"
+          variant={done ? "secondary" : "default"}
+          className="mt-4 w-full"
+          onClick={() => toggleDay(step.day)}
+        >
+          {done ? (
+            <>
+              <CheckCircle2 className="size-4" aria-hidden /> Día completado
+            </>
+          ) : (
+            <>
+              <Circle className="size-4" aria-hidden /> Marcar día completado
+            </>
+          )}
+        </Button>
+      </li>
+    );
+  }
 }

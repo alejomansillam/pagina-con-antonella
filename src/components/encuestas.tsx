@@ -60,7 +60,8 @@ async function miNombre() {
   return p?.full_name ?? u.user?.email ?? null;
 }
 
-export function Encuestas() {
+/** verPasadas: admin/senior ven también las cerradas o vencidas (con «Mostrar pasados» en Novedades). */
+export function Encuestas({ verPasadas = false }: { verPasadas?: boolean }) {
   const qc = useQueryClient();
   const { data } = useQuery(encQuery);
   const { data: roles = [] } = useQuery(myRolesQuery);
@@ -69,8 +70,9 @@ export function Encuestas() {
   const refrescar = () => qc.invalidateQueries({ queryKey: ["encuestas"] });
 
   const todas = data?.encuestas ?? [];
-  // El equipo ve solo las abiertas; admin/senior ven también las cerradas, para consultar la lista.
-  const visibles = editor ? todas : todas.filter(abierta);
+  // Por defecto se ven solo las abiertas. Las cerradas quedan guardadas: admin/senior las ven con «Mostrar pasados».
+  const visibles = editor && verPasadas ? todas : todas.filter(abierta);
+  const cerradas = todas.length - todas.filter(abierta).length;
   if (!editor && visibles.length === 0) return null;
 
   return (
@@ -88,7 +90,11 @@ export function Encuestas() {
       </div>
       <div className="space-y-3 p-4">
         {editor && creando && <NuevaEncuesta onClose={() => setCreando(false)} onSaved={() => { setCreando(false); refrescar(); }} />}
-        {visibles.length === 0 && <p className="text-sm text-muted-foreground">No hay encuestas. Creá una para saber, por ejemplo, quién asiste a un evento.</p>}
+        {visibles.length === 0 && (
+          <p className="text-sm text-muted-foreground">
+            No hay encuestas abiertas{editor && cerradas > 0 && !verPasadas ? ` (${cerradas} cerrada${cerradas === 1 ? "" : "s"}: tocá «Mostrar pasados»)` : ""}. Creá una para saber, por ejemplo, quién asiste a un evento.
+          </p>
+        )}
         {visibles.map((e) => (
           <Tarjeta
             key={e.id}
