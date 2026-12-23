@@ -18,3 +18,4 @@
 - Fuente oficial: la columna «Refinanciaciones Activas» de la hoja «tablero EQUIPO» (por equipo y Total general), cargada a mano por quien arma el Excel y fija el objetivo. Se respeta tal cual aunque sea manual. Se guarda en `carteras.planes_excel` y `tablero_resumen()` / `guardar_historial()` la usan antes que cualquier conteo.
 - Solo si el Excel no la trae, se cuenta desde Hoja1 el plan activo a hoy: `Fecha_vto_cuota` cargada, `Cancela deuda` distinto de 1 y `Situación` que no sea plan caído. Nunca contar `ID_plan` solo: incluye cuentas ya canceladas.
 - No cambiar esta regla sin pedido expreso de Alejo.
+- La columna «Abogado» de Hoja1 viene con letra y ceros: «A1135», «A0111». Siempre es la cartera 1135 y 111: se compara sin letras ni ceros a la izquierda. El archivo de la 111 seguirá viniendo como «A0111»; no tratarlo como error.
