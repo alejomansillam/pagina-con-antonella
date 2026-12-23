@@ -153,6 +153,8 @@ CREATE TABLE IF NOT EXISTS public.carteras (
 -- Activas» de «tablero EQUIPO»): {"Equipo A": 274, …, "total": 718}.
 -- Vacío = se cuentan los planes activos a hoy de Hoja1.
 ALTER TABLE public.carteras ADD COLUMN IF NOT EXISTS planes_excel jsonb;
+-- Objetivo «Canceladas»: solo carteras cuyo Excel trae esa fila (hoy, la 111).
+ALTER TABLE public.carteras ADD COLUMN IF NOT EXISTS obj_canceladas numeric;
 
 -- 1135: se conservan los objetivos y la cobranza ya cargados
 DO $$
@@ -845,6 +847,7 @@ FROM (VALUES
   ('función import_cancelaciones',  to_regprocedure('public.import_cancelaciones(jsonb,boolean,boolean,text,integer)') IS NOT NULL),
   ('función import_tablero',        to_regprocedure('public.import_tablero(text,jsonb,boolean,boolean,text,integer,date)') IS NOT NULL),
   ('función tablero_resumen',       to_regprocedure('public.tablero_resumen()') IS NOT NULL),
+  ('objetivo canceladas',           EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'carteras' AND column_name = 'obj_canceladas')),
   ('planes de pago del Excel',      EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'carteras' AND column_name = 'planes_excel')),
   ('historial del tablero',         to_regclass('public.tablero_historial') IS NOT NULL),
   ('función mi_equipo',             to_regprocedure('public.mi_equipo()') IS NOT NULL),
