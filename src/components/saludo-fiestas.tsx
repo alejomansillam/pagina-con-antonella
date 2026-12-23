@@ -14,6 +14,9 @@ import { canEdit, myRolesQuery } from "@/lib/roles";
 export type Fiesta = "navidad" | "anonuevo";
 
 const EVENTO = "mg-abrir-saludo";
+const CERRADO = "mg-saludo-cerrado";
+/** Marca de «ya lo cerré hoy» (por fiesta y día, en esta PC). */
+const claveCerrado = (f: Fiesta, hoy: string) => `mg-saludo-cerrado-${f}-${hoy}`;
 
 const hoyCba = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Argentina/Cordoba" }).format(new Date());
 
@@ -190,10 +193,18 @@ export function SaludoFiestas() {
 
   if (!actual) return null;
   const t = TEXTO[actual.fiesta];
+  const cambiar = (v: boolean) => {
+    setAbierto(v);
+    if (!v) {
+      // Cerrado hoy: el botón de Inicio se oculta hasta mañana
+      guardar(claveCerrado(actual.fiesta, hoyCba()));
+      window.dispatchEvent(new Event(CERRADO));
+    }
+  };
   const anio = Number(hoyCba().slice(0, 4)) + (actual.fiesta === "anonuevo" && hoyCba().slice(5, 7) === "12" ? 1 : 0);
 
   return (
-    <Dialog open={abierto} onOpenChange={setAbierto}>
+    <Dialog open={abierto} onOpenChange={cambiar}>
       <DialogContent className="max-w-lg overflow-hidden rounded-2xl border border-gold/30 bg-transparent p-0 shadow-2xl [&>button]:z-10 [&>button]:text-ink-foreground">
         <div className="ink-panel relative rounded-2xl px-14 pb-9 pt-14 text-center">
           <ElementosFlotantes fiesta={actual.fiesta} />
@@ -207,7 +218,7 @@ export function SaludoFiestas() {
             {t.mensaje}
           </DialogDescription>
           <p className="relative mt-5 text-sm text-gold-soft">Mansilla Garzón &amp; Asoc.</p>
-          <Button className="relative mt-6" onClick={() => setAbierto(false)}>
+          <Button className="relative mt-6" onClick={() => cambiar(false)}>
             ¡Gracias!
           </Button>
         </div>
@@ -218,9 +229,16 @@ export function SaludoFiestas() {
 
 /** Botón discreto para el Inicio: solo aparece en las fechas del saludo. */
 export function BotonSaludo() {
-  const f = fiestaDe(hoyCba());
-  // Fuera de las fechas no aparece nada
-  if (!f) return null;
+  const hoy = hoyCba();
+  const f = fiestaDe(hoy);
+  const [cerrado, setCerrado] = useState(() => !!f && !!leer(claveCerrado(f.fiesta, hoy)));
+  useEffect(() => {
+    const ver = () => setCerrado(!!f && !!leer(claveCerrado(f.fiesta, hoyCba())));
+    window.addEventListener(CERRADO, ver);
+    return () => window.removeEventListener(CERRADO, ver);
+  }, [f?.fiesta]);
+  // Fuera de las fechas, o si ya lo cerraste hoy, no aparece nada
+  if (!f || cerrado) return null;
   return (
     <button
       type="button"
