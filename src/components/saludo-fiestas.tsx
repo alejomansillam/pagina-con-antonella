@@ -90,6 +90,68 @@ async function festejo(fiesta: Fiesta, foco: boolean) {
   }
 }
 
+/**
+ * Papá Noel volando de lado a lado por toda la pantalla, con estela de nieve.
+ * Capa fija con pointer-events: none: no tapa clics ni botones y se borra sola.
+ */
+export function vueloPapaNoel() {
+  if (typeof window === "undefined" || sinMovimiento()) return;
+  if (!document.getElementById("mg-vuelo-estilo")) {
+    const st = document.createElement("style");
+    st.id = "mg-vuelo-estilo";
+    st.textContent = `
+@keyframes mg-vuelo { 0% { transform: translate3d(-260px, 0, 0); } 25% { transform: translate3d(25vw, -18px, 0); }
+  50% { transform: translate3d(50vw, 6px, 0); } 75% { transform: translate3d(75vw, -14px, 0); } 100% { transform: translate3d(calc(100vw + 60px), 0, 0); } }
+@keyframes mg-vuelo-copo { 0% { opacity: .9; transform: translateY(0); } 100% { opacity: 0; transform: translateY(26px); } }
+.mg-vuelo { position: absolute; top: 16vh; left: 0; display: flex; align-items: center; gap: 6px; font-size: 44px;
+  animation: mg-vuelo 7.5s cubic-bezier(.45,.05,.55,.95) forwards; will-change: transform; filter: drop-shadow(0 4px 10px rgba(0,0,0,.25)); }
+.mg-vuelo .mg-estela-v { font-size: 14px; letter-spacing: .35em; color: #9DB8E0; text-shadow: 0 0 6px rgba(255,255,255,.9); }
+.mg-vuelo .mg-estela-v span { display: inline-block; animation: mg-vuelo-copo 1.2s ease-in infinite; }`;
+    document.head.appendChild(st);
+  }
+  const capa = document.createElement("div");
+  capa.setAttribute("aria-hidden", "true");
+  capa.style.cssText = "position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:9997;";
+  const trineo = document.createElement("div");
+  trineo.className = "mg-vuelo";
+  const estela = document.createElement("span");
+  estela.className = "mg-estela-v";
+  ["❄", "✦", "❄", "✦", "❄"].forEach((c, i) => {
+    const sp = document.createElement("span");
+    sp.textContent = c;
+    sp.style.animationDelay = `${i * 0.18}s`;
+    estela.appendChild(sp);
+  });
+  const santa = document.createElement("span");
+  santa.textContent = "🎅";
+  trineo.append(estela, santa);
+  capa.appendChild(trineo);
+  document.body.appendChild(capa);
+  window.setTimeout(() => capa.remove(), 8200);
+}
+
+/** Va en el Inicio: en la ventana de Navidad, Papá Noel cruza la pantalla una vez por día (por usuario, en esta PC). */
+export function VueloNavidad() {
+  useEffect(() => {
+    const hoy = hoyCba();
+    if (fiestaDe(hoy)?.fiesta !== "navidad") return;
+    if (new URLSearchParams(window.location.search).get("saludo")) return; // la vista previa lo maneja aparte
+    let cancelado = false;
+    void supabase.auth.getSession().then(({ data }) => {
+      if (cancelado) return;
+      const clave = `mg-vuelo-navidad-${hoy}-${data.session?.user.id ?? "anon"}`;
+      // Ya cruzó hoy, o ya cerró el saludo de hoy: no se repite en cada recarga
+      if (leer(clave) || leer(claveCerrado("navidad", hoy))) return;
+      guardar(clave);
+      window.setTimeout(vueloPapaNoel, 900);
+    });
+    return () => {
+      cancelado = true;
+    };
+  }, []);
+  return null;
+}
+
 function ElementosFlotantes({ fiesta }: { fiesta: Fiesta }) {
   const emojis = TEXTO[fiesta].emojis;
   return (
@@ -176,6 +238,7 @@ export function SaludoFiestas() {
     setActual({ fiesta: p, foco: true });
     setAbierto(true);
     void festejo(p, true);
+    if (p === "navidad") window.setTimeout(vueloPapaNoel, 900);
   }, [roles]);
 
   // Botón «Ver saludo» del Inicio
