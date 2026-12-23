@@ -107,7 +107,28 @@ function ElementosFlotantes({ fiesta }: { fiesta: Fiesta }) {
           {emojis[i % emojis.length]}
         </span>
       ))}
+      {fiesta === "navidad" ? (
+        // Papá Noel cruzando de lado a lado por arriba, con una estela de nieve
+        <span className="mg-papanoel absolute left-0 top-3 flex items-center gap-1 text-3xl">
+          <span className="mg-estela text-sm tracking-[0.3em] text-white/70">❄ ✦ ❄ ✦</span>
+          <span>🎅</span>
+        </span>
+      ) : (
+        // Estrella fugaz en diagonal por la esquina superior, con estela dorada
+        <span className="mg-fugaz absolute text-2xl">
+          <span className="mg-cola" />
+          🌠
+        </span>
+      )}
       <style>{`
+        @keyframes mg-papanoel { 0% { transform: translateX(-30%); opacity: 0; } 6% { opacity: 1; } 55% { opacity: 1; } 62%, 100% { transform: translateX(var(--mg-ancho)); opacity: 0; } }
+        .mg-papanoel { --mg-ancho: 560px; animation: mg-papanoel 9s linear infinite; }
+        .mg-estela { filter: drop-shadow(0 0 4px rgba(255,255,255,.6)); }
+        @keyframes mg-fugaz { 0% { transform: translate(0, 0) rotate(0); opacity: 0; } 4% { opacity: 1; } 22% { transform: translate(260px, 120px); opacity: 0; } 100% { transform: translate(260px, 120px); opacity: 0; } }
+        .mg-fugaz { left: 48%; top: -6px; animation: mg-fugaz 4.5s ease-out infinite; }
+        .mg-cola { position: absolute; right: 70%; top: 45%; width: 90px; height: 2px; transform: rotate(25deg); transform-origin: right center;
+          background: linear-gradient(90deg, rgba(212,175,55,0), rgba(212,175,55,.9)); border-radius: 2px; box-shadow: 0 0 6px rgba(212,175,55,.8); }
+        @media (prefers-reduced-motion: reduce) { .mg-papanoel, .mg-fugaz { display: none; } }
         @keyframes mg-fiesta-flotar { 0%,100% { transform: translateY(0) rotate(-4deg); } 50% { transform: translateY(-12px) rotate(4deg); } }
         .mg-fiesta-flota span { animation: mg-fiesta-flotar ease-in-out infinite; }
         @media (prefers-reduced-motion: reduce) { .mg-fiesta-flota span { animation: none; } }
@@ -174,15 +195,15 @@ export function SaludoFiestas() {
   return (
     <Dialog open={abierto} onOpenChange={setAbierto}>
       <DialogContent className="max-w-lg overflow-hidden rounded-2xl border border-gold/30 bg-transparent p-0 shadow-2xl [&>button]:z-10 [&>button]:text-ink-foreground">
-        <div className="ink-panel relative rounded-2xl px-14 pb-8 pt-10 text-center">
+        <div className="ink-panel relative rounded-2xl px-14 pb-9 pt-14 text-center">
           <ElementosFlotantes fiesta={actual.fiesta} />
           <p className="eyebrow relative">{t.eyebrow(anio)}</p>
           <span className="gold-rule relative mx-auto mt-3" aria-hidden />
           <p className="relative mt-5 text-5xl" aria-hidden>
             {actual.fiesta === "navidad" ? "🎄" : "🥂"}
           </p>
-          <DialogTitle className="relative mt-4 font-display text-3xl leading-tight md:text-4xl">{t.titulo}</DialogTitle>
-          <DialogDescription className="relative mx-auto mt-4 max-w-md text-base leading-relaxed text-ink-foreground/85">
+          <DialogTitle className="relative mx-auto mt-5 max-w-sm text-balance font-display text-3xl leading-snug md:text-[2.1rem]">{t.titulo}</DialogTitle>
+          <DialogDescription className="relative mx-auto mt-5 max-w-sm text-balance text-base leading-relaxed text-ink-foreground/85">
             {t.mensaje}
           </DialogDescription>
           <p className="relative mt-5 text-sm text-gold-soft">Mansilla Garzón &amp; Asoc.</p>
@@ -198,12 +219,13 @@ export function SaludoFiestas() {
 /** Botón discreto para el Inicio: solo aparece en las fechas del saludo. */
 export function BotonSaludo() {
   const f = fiestaDe(hoyCba());
+  // Fuera de las fechas no aparece nada
   if (!f) return null;
   return (
     <button
       type="button"
       onClick={() => window.dispatchEvent(new Event(EVENTO))}
-      className="relative mt-4 inline-flex items-center gap-1.5 rounded-full border border-gold/40 px-3 py-1 text-xs font-medium text-gold-soft transition-colors hover:bg-gold/10"
+      className="relative mt-3 inline-flex items-center gap-1 text-[11px] text-ink-foreground/45 transition-colors hover:text-gold-soft"
     >
       <span aria-hidden>{f.fiesta === "navidad" ? "🎄" : "🥂"}</span> {TEXTO[f.fiesta].boton}
     </button>
