@@ -875,3 +875,35 @@ ALTER TABLE public.gallery_photos ADD COLUMN IF NOT EXISTS category text;
 ALTER TABLE public.gallery_photos DROP CONSTRAINT IF EXISTS gallery_photos_category_check;
 ALTER TABLE public.gallery_photos ADD CONSTRAINT gallery_photos_category_check
   CHECK (category IS NULL OR category IN ('Festejos', 'Equipo', 'Capacitación', 'Oficina', 'Otras'));
+
+-- ---------------------------------------------------------------------
+-- 18. Tablero · Nombre del equipo editable (admin/senior)
+-- ---------------------------------------------------------------------
+-- Nombre a usar cuando el Excel no trae «Equipo de Gestión» (p. ej. la 111)
+ALTER TABLE public.carteras ADD COLUMN IF NOT EXISTS equipo_defecto text;
+
+CREATE OR REPLACE FUNCTION public.renombrar_equipo(_cartera text, _de text, _a text)
+RETURNS integer LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE n integer;
+BEGIN
+  IF NOT coalesce(public.can_edit(auth.uid()), false) THEN RAISE EXCEPTION 'Solo admin o senior pueden renombrar equipos'; END IF;
+  _a := btrim(coalesce(_a, ''));
+  IF _a = '' THEN RAISE EXCEPTION 'El nombre del equipo no puede quedar vacío'; END IF;
+
+  UPDATE public.tablero_cuentas SET equipo = _a
+  WHERE cartera = _cartera AND coalesce(nullif(btrim(equipo), ''), 'Sin equipo') = _de;
+  GET DIAGNOSTICS n = ROW_COUNT;
+
+  -- Historial: se pasa al nombre nuevo (si ese día ya existe con el nombre nuevo, queda el nuevo)
+  DELETE FROM public.tablero_historial h
+  WHERE h.cartera = _cartera AND h.equipo = _de
+    AND EXISTS (SELECT 1 FROM public.tablero_historial x WHERE x.cartera = _cartera AND x.fecha = h.fecha AND x.equipo = _a);
+  UPDATE public.tablero_historial SET equipo = _a WHERE cartera = _cartera AND equipo = _de;
+
+  -- Para las próximas cargas sin equipo en el Excel
+  UPDATE public.carteras SET equipo_defecto = _a, updated_at = now()
+  WHERE codigo = _cartera AND (_de = 'Sin equipo' OR equipo_defecto = _de);
+  RETURN n;
+END $$;
+REVOKE ALL ON FUNCTION public.renombrar_equipo(text, text, text) FROM public, anon;
+GRANT EXECUTE ON FUNCTION public.renombrar_equipo(text, text, text) TO authenticated;
