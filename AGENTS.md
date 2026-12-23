@@ -11,3 +11,10 @@
 - Keep quick and full portal guides driven by shared step definitions; interactive references must use existing typed routes to prevent instructions drifting from navigation.
 
 - Asistente IA: server function `askAssistant` (API de Anthropic, `ANTHROPIC_API_KEY`) responde solo con `articles`; hilos y mensajes con RLS por usuario.
+
+## Regla fija · Tablero: «Cuentas con PP activo»
+
+- Lo que mide Naranja X son **cuentas con plan de pago activo a hoy**.
+- Fuente oficial: la columna «Refinanciaciones Activas» de la hoja «tablero EQUIPO» (por equipo y Total general), cargada a mano por quien arma el Excel y fija el objetivo. Se respeta tal cual aunque sea manual. Se guarda en `carteras.planes_excel` y `tablero_resumen()` / `guardar_historial()` la usan antes que cualquier conteo.
+- Solo si el Excel no la trae, se cuenta desde Hoja1 el plan activo a hoy: `Fecha_vto_cuota` cargada, `Cancela deuda` distinto de 1 y `Situación` que no sea plan caído. Nunca contar `ID_plan` solo: incluye cuentas ya canceladas.
+- No cambiar esta regla sin pedido expreso de Alejo.
