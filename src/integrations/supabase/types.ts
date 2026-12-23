@@ -1049,6 +1049,7 @@ export type Database = {
           codigo: string
           obj_cobranza: number | null
           obj_canceladas: number | null
+          vamos_excel: Json | null
           obj_contacto: number | null
           obj_pagos: number | null
           obj_pp: number | null
@@ -1067,6 +1068,7 @@ export type Database = {
           codigo: string
           obj_cobranza?: number | null
           obj_canceladas?: number | null
+          vamos_excel?: Json | null
           obj_contacto?: number | null
           obj_pagos?: number | null
           obj_pp?: number | null
@@ -1085,6 +1087,7 @@ export type Database = {
           codigo?: string
           obj_cobranza?: number | null
           obj_canceladas?: number | null
+          vamos_excel?: Json | null
           obj_contacto?: number | null
           obj_pagos?: number | null
           obj_pp?: number | null
