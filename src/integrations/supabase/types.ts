@@ -1050,6 +1050,7 @@ export type Database = {
           obj_cobranza: number | null
           obj_canceladas: number | null
           vamos_excel: Json | null
+          equipo_defecto: string | null
           obj_contacto: number | null
           obj_pagos: number | null
           obj_pp: number | null
@@ -1069,6 +1070,7 @@ export type Database = {
           obj_cobranza?: number | null
           obj_canceladas?: number | null
           vamos_excel?: Json | null
+          equipo_defecto?: string | null
           obj_contacto?: number | null
           obj_pagos?: number | null
           obj_pp?: number | null
@@ -1088,6 +1090,7 @@ export type Database = {
           obj_cobranza?: number | null
           obj_canceladas?: number | null
           vamos_excel?: Json | null
+          equipo_defecto?: string | null
           obj_contacto?: number | null
           obj_pagos?: number | null
           obj_pp?: number | null
