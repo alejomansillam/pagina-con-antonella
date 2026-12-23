@@ -34,6 +34,11 @@ export type Config = {
   cobrado: number | null;
   pct_cobranza: number | null;
   ranking: string | null;
+  /**
+   * Lo que dice el cuadro «Cómo vamos» del Excel para cada indicador (VAMOS y Falta), tal cual, aunque esté
+   * escrito a mano. Manda sobre el cálculo del portal en el total de la cartera.
+   */
+  vamos_excel?: Record<string, { vamos: number | null; falta: number | null }> | null;
   /** «Refinanciaciones Activas» cargadas a mano en el Excel: { "Equipo A": 274, …, total: 718 }. */
   planes_excel?: Record<string, number> | null;
   updated_at: string;
@@ -134,11 +139,15 @@ export const pesos = (v: number) =>
 
 /** Semáforo con los cortes del tablero: menos de 90%, 90% a 100%, más de 100% del objetivo. */
 export type Estado = "bajo" | "cerca" | "ok" | "sin";
-export function estado(vamos: number | null, objetivo: number | null): Estado {
+export function estado(vamos: number | null, objetivo: number | null, premio = true): Estado {
   if (vamos == null || !objetivo) return "sin";
   const r = vamos / objetivo;
-  return r >= 1 ? "ok" : r >= 0.9 ? "cerca" : "bajo";
+  return r >= 1 ? "ok" : premio && r >= 0.9 ? "cerca" : "bajo";
 }
+
+/** Carteras que por ahora se miden solo contra el objetivo al 100 %, sin zona premio del 90 %. */
+export const SIN_PREMIO = new Set(["111"]);
+export const conPremio = (c: Pick<Config, "codigo"> | null | undefined) => !!c && !SIN_PREMIO.has(c.codigo);
 
 const MESES = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
 
@@ -231,26 +240,39 @@ const estadoRitmo = (actual: number | null, esperado: number | null): EstadoRitm
   return esperado > 0 && actual / esperado >= 0.9 ? "cerca" : "debajo";
 };
 
-export function indicadores(t: Fila | null, c: Config | null, fraccion = ritmoMes().fraccion): Indicador[] {
+/** usarExcel: aplicar lo que dice el cuadro del Excel (total de la cartera, o su único equipo). */
+export function indicadores(t: Fila | null, c: Config | null, fraccion = ritmoMes().fraccion, usarExcel = false): Indicador[] {
   if (!c) return [];
   const padron = t?.padron ?? 0;
-  const cuentas = (clave: string, nombre: string, obj: number | null, actual: number): Indicador => {
+  const premio = conPremio(c);
+  const cuentas = (clave: string, nombre: string, obj: number | null, calculado: number): Indicador => {
+    // Manda el Excel: su VAMOS; si solo trae la Falta (escrita a mano), se respeta esa Falta.
+    const ve = usarExcel ? c.vamos_excel?.[clave] : undefined;
+    let actual = calculado;
+    if (ve && padron) {
+      if (ve.vamos != null) actual = ve.vamos * padron;
+      else if (ve.falta != null && obj) actual = padron * obj - ve.falta;
+    }
     const vamos = ratio(actual, padron);
     const esperado = padron && obj ? padron * obj * fraccion : null;
     return {
       clave, nombre, objetivo: obj, vamos, unidad: "cuentas",
       avance: obj ? ratio(vamos, obj) : null,
-      falta: padron && obj ? Math.max(0, Math.ceil(padron * obj - actual)) : null,
-      faltaPremio: padron && obj ? Math.max(0, Math.ceil(padron * obj * ZONA_PREMIO - actual)) : null,
-      estado: estado(vamos, obj),
+      // Si el Excel trae la Falta, se muestra la misma (redondeada como la muestra el Excel).
+      falta: ve?.falta != null ? Math.max(0, Math.round(ve.falta)) : padron && obj ? Math.max(0, Math.ceil(padron * obj - actual)) : null,
+      faltaPremio: premio && padron && obj ? Math.max(0, Math.ceil(padron * obj * ZONA_PREMIO - actual)) : null,
+      estado: estado(vamos, obj, premio),
       faltaRitmo: esperado == null ? null : Math.max(0, Math.ceil(esperado - actual)),
       ritmo: estadoRitmo(padron ? actual : null, esperado),
     };
   };
   const cob = c.pct_cobranza;
   const oc = c.obj_cobranza;
+  // La Falta de cobranza escrita en el Excel manda sobre el cálculo.
+  const fce = usarExcel ? c.vamos_excel?.["cobranza"]?.falta : null;
+  const faltaCobExcel = fce != null ? Math.max(0, fce) : null;
   const faltaCob = c.cobrado != null && cob && oc ? Math.max(0, (c.cobrado * oc) / cob - c.cobrado) : null;
-  const premioCob = c.cobrado != null && cob && oc ? Math.max(0, (c.cobrado * oc * ZONA_PREMIO) / cob - c.cobrado) : null;
+  const premioCob = premio && c.cobrado != null && cob && oc ? Math.max(0, (c.cobrado * oc * ZONA_PREMIO) / cob - c.cobrado) : null;
   return [
     cuentas("contacto", "Contacto positivo", c.obj_contacto, t?.positivos ?? 0),
     cuentas("pp", "Cuentas con PP activo", c.obj_pp, t?.planes ?? 0),
@@ -258,7 +280,7 @@ export function indicadores(t: Fila | null, c: Config | null, fraccion = ritmoMe
     ...(c.obj_canceladas ? [cuentas("canceladas", "Canceladas", c.obj_canceladas, t?.cancelan ?? 0)] : []),
     {
       clave: "cobranza", nombre: "Cobranza sobre el padrón", objetivo: oc, vamos: cob, unidad: "$",
-      avance: oc ? ratio(cob, oc) : null, falta: faltaCob, faltaPremio: premioCob, estado: estado(cob, oc),
+      avance: oc ? ratio(cob, oc) : null, falta: faltaCobExcel ?? faltaCob, faltaPremio: premioCob, estado: estado(cob, oc, premio),
       faltaRitmo: c.cobrado != null && cob && oc ? Math.max(0, (c.cobrado * oc * fraccion) / cob - c.cobrado) : null,
       ritmo: estadoRitmo(cob, oc ? oc * fraccion : null),
     },
@@ -283,10 +305,18 @@ export type CuentaTablero = {
 };
 
 const vacio = (v: unknown) => v == null || String(v).trim() === "";
+/** Equipo de la exportación; un error de búsqueda del Excel (#N/D, #N/A) cuenta como vacío. */
+const limpiarEquipo = (v: unknown) => {
+  const t = String(v ?? "").trim();
+  return /^#/.test(t) ? "" : t;
+};
 const uno = (v: unknown) => Number(v) === 1;
 
 /** Elige la hoja de la exportación: «Hoja1» si existe; si no, la primera con Nro_doc y Responsable que no sea histórica. */
-export async function leerExportacion(file: File) {
+/** Nombre del equipo cuando la exportación no lo trae (la hoja «equipos» del Excel no tiene esos gestores). */
+export const EQUIPO_POR_DEFECTO: Record<string, string> = { "111": "Equipo R 111" };
+
+export async function leerExportacion(file: File, equipoDefecto = "Sin equipo") {
   const buf = await file.arrayBuffer();
   const nombres = XLSX.read(buf, { bookSheets: true }).SheetNames;
   const candidatas = [
@@ -317,7 +347,7 @@ export async function leerExportacion(file: File) {
       cuentas.push({
         nro_doc: String(r["Nro_doc"]).trim(),
         responsable: String(r["Responsable"] ?? "").trim() || "Sin asignar",
-        equipo: String(r["Equipo de Gestión"] ?? "").trim() || "Sin equipo",
+        equipo: limpiarEquipo(r["Equipo de Gestión"]) || equipoDefecto,
         gestionada: !vacio(r["Ultimo llamado"]),
         positivo: uno(r["Resultado llamado"]),
         // Plan activo a hoy: tiene cuota a vencer, la cuenta no canceló y el plan no figura caído.
@@ -353,17 +383,25 @@ export async function leerComoVamos(file: File): Promise<Partial<Config> | null>
   const fila = (re: RegExp) => g.findIndex((r) => re.test(String(r?.[N] ?? "")));
   const numero = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
   const out: Partial<Config> = {};
-  const obj = (re: RegExp, k: "obj_contacto" | "obj_pp" | "obj_pagos" | "obj_cobranza" | "obj_canceladas") => {
+  const P = 15;
+  const vamos: NonNullable<Config["vamos_excel"]> = {};
+  const obj = (re: RegExp, k: "obj_contacto" | "obj_pp" | "obj_pagos" | "obj_cobranza" | "obj_canceladas", clave?: string) => {
     const i = fila(re);
     const v = i >= 0 ? numero(g[i]?.[M]) : null;
     if (v != null && v > 0 && v < 1) out[k] = v;
+    if (i >= 0 && clave) {
+      const vv = numero(g[i]?.[O]);
+      const ff = numero(g[i]?.[P]);
+      if (vv != null || ff != null) vamos[clave] = { vamos: vv, falta: ff };
+    }
     return i;
   };
-  obj(/contacto positivo/i, "obj_contacto");
-  obj(/pp activo/i, "obj_pp");
-  obj(/cuentas con pagos/i, "obj_pagos");
-  obj(/^\s*canceladas/i, "obj_canceladas");
-  const ic = obj(/cobranza/i, "obj_cobranza");
+  obj(/contacto positivo/i, "obj_contacto", "contacto");
+  obj(/pp activo/i, "obj_pp", "pp");
+  obj(/cuentas con pagos/i, "obj_pagos", "pagos");
+  obj(/^\s*canceladas/i, "obj_canceladas", "canceladas");
+  out.vamos_excel = Object.keys(vamos).length ? vamos : null;
+  const ic = obj(/cobranza/i, "obj_cobranza", "cobranza");
   if (ic >= 0) {
     const pctCob = numero(g[ic]?.[O]);
     const cobrado = numero(g[ic - 1]?.[L]);
@@ -408,7 +446,7 @@ async function guardarManual(cartera: string, manual: Partial<Config>) {
     supabase.from("carteras").update({ ...m, updated_at: new Date().toISOString() } as never).eq("codigo", cartera);
   let datos: Record<string, unknown> = { ...manual };
   let { error } = await upd(datos as Partial<Config>);
-  for (const col of ["planes_excel", "obj_canceladas"]) {
+  for (const col of ["planes_excel", "obj_canceladas", "vamos_excel"]) {
     if (error && error.message.includes(col)) {
       const { [col]: _omit, ...resto } = datos;
       datos = resto;
@@ -420,14 +458,14 @@ async function guardarManual(cartera: string, manual: Partial<Config>) {
 
 export async function importarTablero(file: File, cartera: string, onProgress: (msg: string) => void) {
   onProgress("Leyendo Excel…");
-  const { hoja, cuentas, total, padron, abogados } = await leerExportacion(file);
+  const { hoja, cuentas, total, padron, abogados } = await leerExportacion(file, EQUIPO_POR_DEFECTO[cartera] ?? "Sin equipo");
   // Resguardo: que no se cargue el Excel de un abogado en la pestaña de otro
   if (abogados.length && !abogados.includes(cartera.replace(/^0+(?=\d)/, ""))) {
     throw new Error(`Este Excel es del abogado ${abogados.join(", ")}, no del ${cartera}. Elegí la pestaña correcta.`);
   }
   // Primero lo cargado a mano (objetivos, cobranza y planes de pago): así la foto del día ya usa esos planes.
   // Si el Excel no trae «Refinanciaciones Activas», se limpia y se cuentan los planes activos a hoy de Hoja1.
-  const manual = { planes_excel: null, obj_canceladas: null, ...(await leerComoVamos(file)) } as Partial<Config>;
+  const manual = { planes_excel: null, obj_canceladas: null, vamos_excel: null, ...(await leerComoVamos(file)) } as Partial<Config>;
   onProgress("Actualizando cobranza, objetivos y planes de pago…");
   await guardarManual(cartera, manual);
   const CHUNK = 2500;

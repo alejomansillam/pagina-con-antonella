@@ -45,7 +45,7 @@ export function TuDia() {
   const ritmo = ritmoMes();
   const cartera = yo ? carteras.find((c) => c.config.codigo === yo.cartera) : undefined;
   const fila = cartera?.equipos.find((e) => e.equipo === yo?.equipo) ?? null;
-  const objs = fila && cartera ? indicadores(fila, cartera.config, ritmo.fraccion).filter((i) => i.unidad === "cuentas" && i.ritmo !== "sin") : [];
+  const objs = fila && cartera ? indicadores(fila, cartera.config, ritmo.fraccion, cartera.equipos.length === 1).filter((i) => i.unidad === "cuentas" && i.ritmo !== "sin") : [];
   const alRitmo = objs.filter((i) => i.ritmo === "al_dia").length;
   const avance = yo ? avanceDesdeAnterior(fotos, yo.cartera, yo.equipo ?? "") : null;
 
