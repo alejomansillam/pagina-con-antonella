@@ -39,6 +39,8 @@ export type Config = {
    * escrito a mano. Manda sobre el cálculo del portal en el total de la cartera.
    */
   vamos_excel?: Record<string, { vamos: number | null; falta: number | null }> | null;
+  /** Nombre del equipo elegido en el portal para cuando el Excel no lo trae. */
+  equipo_defecto?: string | null;
   /** «Refinanciaciones Activas» cargadas a mano en el Excel: { "Equipo A": 274, …, total: 718 }. */
   planes_excel?: Record<string, number> | null;
   updated_at: string;
@@ -109,6 +111,19 @@ export function avanceDesdeAnterior(fotos: FotoHistorial[], cartera: string, equ
   const d = (k: "gestionadas" | "positivos" | "planes" | "pagos") => Math.max(0, hoy[k] - antes[k]);
   const a = { desde: antes.fecha, gestionadas: d("gestionadas"), positivos: d("positivos"), planes: d("planes"), pagos: d("pagos") };
   return a.gestionadas || a.positivos || a.planes || a.pagos ? a : null;
+}
+
+/** Cambia el nombre de un equipo del tablero (admin/senior). Lo recuerda para las próximas cargas sin equipo. */
+export async function renombrarEquipo(cartera: string, de: string, a: string) {
+  const { error } = await supabase.rpc("renombrar_equipo" as never, { _cartera: cartera, _de: de, _a: a } as never);
+  if (error) {
+    if (/renombrar_equipo/.test(error.message)) throw new Error("Falta correr el SQL «tablero-equipos.sql» en Supabase.");
+    throw error;
+  }
+  // Si es el equipo que el Excel no trae (p. ej. «Equipo R 111»), se recuerda para las próximas cargas.
+  if (de === "Sin equipo" || de === EQUIPO_POR_DEFECTO[cartera]) {
+    await supabase.from("carteras").update({ equipo_defecto: a } as never).eq("codigo", cartera);
+  }
 }
 
 /** Cartera y equipo del usuario, según su usuario de GM en la exportación. */
@@ -456,9 +471,17 @@ async function guardarManual(cartera: string, manual: Partial<Config>) {
   if (error) throw error;
 }
 
-export async function importarTablero(file: File, cartera: string, onProgress: (msg: string) => void) {
+export async function importarTablero(
+  file: File,
+  cartera: string,
+  onProgress: (msg: string) => void,
+  equipoDefecto?: string | null,
+) {
   onProgress("Leyendo Excel…");
-  const { hoja, cuentas, total, padron, abogados } = await leerExportacion(file, EQUIPO_POR_DEFECTO[cartera] ?? "Sin equipo");
+  const { hoja, cuentas, total, padron, abogados } = await leerExportacion(
+    file,
+    equipoDefecto?.trim() || EQUIPO_POR_DEFECTO[cartera] || "Sin equipo",
+  );
   // Resguardo: que no se cargue el Excel de un abogado en la pestaña de otro
   if (abogados.length && !abogados.includes(cartera.replace(/^0+(?=\d)/, ""))) {
     throw new Error(`Este Excel es del abogado ${abogados.join(", ")}, no del ${cartera}. Elegí la pestaña correcta.`);
