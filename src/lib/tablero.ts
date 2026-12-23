@@ -306,7 +306,8 @@ export async function leerExportacion(file: File) {
     for (const r of filas) {
       if (vacio(r["Nro_doc"])) continue;
       if (uno(r["Desasignada"])) continue;
-      const ab = String(r["Abogado"] ?? "").replace(/\D/g, "");
+      // «A0111» y «A1135» → «111» y «1135»: se comparan sin ceros a la izquierda.
+      const ab = String(r["Abogado"] ?? "").replace(/\D/g, "").replace(/^0+(?=\d)/, "");
       if (ab) abogados.add(ab);
       const fp = r["Padron"];
       if (!padron && typeof fp === "number") {
@@ -421,7 +422,7 @@ export async function importarTablero(file: File, cartera: string, onProgress: (
   onProgress("Leyendo Excel…");
   const { hoja, cuentas, total, padron, abogados } = await leerExportacion(file);
   // Resguardo: que no se cargue el Excel de un abogado en la pestaña de otro
-  if (abogados.length && !abogados.includes(cartera)) {
+  if (abogados.length && !abogados.includes(cartera.replace(/^0+(?=\d)/, ""))) {
     throw new Error(`Este Excel es del abogado ${abogados.join(", ")}, no del ${cartera}. Elegí la pestaña correcta.`);
   }
   // Primero lo cargado a mano (objetivos, cobranza y planes de pago): así la foto del día ya usa esos planes.
