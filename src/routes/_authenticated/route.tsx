@@ -2,6 +2,7 @@ import { createFileRoute, Outlet, redirect, useHydrated } from "@tanstack/react-
 
 import { supabase } from "@/integrations/supabase/client";
 import { PortalShell } from "@/components/portal-shell";
+import { SaludoFiestas } from "@/components/saludo-fiestas";
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
@@ -22,6 +23,7 @@ function AuthenticatedLayout() {
 
   return (
     <PortalShell>
+      <SaludoFiestas />
       <Outlet />
     </PortalShell>
   );

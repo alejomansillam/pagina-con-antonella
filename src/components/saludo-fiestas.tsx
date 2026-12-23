@@ -1,0 +1,211 @@
+import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+
+import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { canEdit, myRolesQuery } from "@/lib/roles";
+
+// Saludo de fiestas para todo el equipo, al entrar al portal.
+// Navidad: 23 al 26/12 (foco 24–25). Año Nuevo: 29/12 al 2/1 (foco 30, 31 y 1.º).
+// Se muestra una vez por día y por usuario en cada PC; se vuelve a ver con el botón de Inicio.
+// Admin/senior pueden previsualizarlo cuando quieran con ?saludo=navidad o ?saludo=anonuevo.
+
+export type Fiesta = "navidad" | "anonuevo";
+
+const EVENTO = "mg-abrir-saludo";
+
+const hoyCba = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Argentina/Cordoba" }).format(new Date());
+
+/** Qué saludo corresponde a una fecha (AAAA-MM-DD) y si es día de foco. */
+export function fiestaDe(fecha: string): { fiesta: Fiesta; foco: boolean } | null {
+  const md = fecha.slice(5);
+  if (md >= "12-23" && md <= "12-26") return { fiesta: "navidad", foco: md === "12-24" || md === "12-25" };
+  if (md >= "12-29" || md <= "01-02") return { fiesta: "anonuevo", foco: md === "12-30" || md === "12-31" || md === "01-01" };
+  return null;
+}
+
+const TEXTO: Record<Fiesta, { eyebrow: (y: number) => string; titulo: string; mensaje: string; emojis: string[]; colores: string[]; boton: string }> = {
+  navidad: {
+    eyebrow: (y) => `Navidad ${y}`,
+    titulo: "¡Feliz Navidad, equipo!",
+    mensaje:
+      "Gracias por el compromiso, el compañerismo y cada día compartido. Que estas fiestas traigan paz, descanso y lindos momentos con los suyos.",
+    emojis: ["🎄", "🎅", "✨", "⭐", "🎁", "❄️"],
+    colores: ["#C0392B", "#1E8449", "#D4AF37", "#FFFFFF", "#2B3E5C"],
+    boton: "Ver saludo de Navidad",
+  },
+  anonuevo: {
+    eyebrow: (y) => `Año Nuevo ${y}`,
+    titulo: "¡Feliz Año Nuevo para todo el equipo!",
+    mensaje:
+      "Que el año que empieza nos encuentre con salud, alegría, nuevos logros y el mismo buen equipo de siempre.",
+    emojis: ["🥂", "🎆", "🍾", "✨", "🎇", "🎉"],
+    colores: ["#D4AF37", "#F5E6A8", "#C0C0C0", "#2B3E5C", "#FFFFFF"],
+    boton: "Ver saludo de Año Nuevo",
+  },
+};
+
+const sinMovimiento = () =>
+  typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+
+const leer = (k: string) => {
+  try {
+    return localStorage.getItem(k);
+  } catch {
+    return null;
+  }
+};
+const guardar = (k: string) => {
+  try {
+    localStorage.setItem(k, "1");
+  } catch {
+    /* sin almacenamiento: se vuelve a mostrar, no pasa nada */
+  }
+};
+
+/** Confeti liviano con los colores de la fiesta. En Año Nuevo, además, unos «fuegos» desde abajo. */
+async function festejo(fiesta: Fiesta, foco: boolean) {
+  if (sinMovimiento()) return;
+  const confetti = (await import("canvas-confetti")).default;
+  const base = { colors: TEXTO[fiesta].colores, disableForReducedMotion: true, zIndex: 60 };
+  if (fiesta === "navidad") {
+    // Lluvia suave desde arriba, como nieve con brillo
+    const fin = Date.now() + (foco ? 2600 : 1600);
+    const caer = () => {
+      confetti({ ...base, particleCount: 3, startVelocity: 0, ticks: 260, gravity: 0.5, spread: 180, scalar: 0.9, origin: { x: Math.random(), y: -0.05 } });
+      if (Date.now() < fin) requestAnimationFrame(caer);
+    };
+    caer();
+  } else {
+    const fuegos = foco ? 5 : 3;
+    for (let i = 0; i < fuegos; i++) {
+      window.setTimeout(() => {
+        confetti({ ...base, particleCount: 70, spread: 360, startVelocity: 28, ticks: 90, gravity: 0.7, scalar: 0.9, origin: { x: 0.15 + Math.random() * 0.7, y: 0.25 + Math.random() * 0.3 } });
+      }, i * 450);
+    }
+  }
+}
+
+function ElementosFlotantes({ fiesta }: { fiesta: Fiesta }) {
+  const emojis = TEXTO[fiesta].emojis;
+  return (
+    <div aria-hidden className="mg-fiesta-flota pointer-events-none absolute inset-0 overflow-hidden">
+      {Array.from({ length: 12 }, (_, i) => (
+        <span
+          key={i}
+          className="absolute select-none opacity-75"
+          style={{
+            // Solo por los bordes, para no tapar el texto
+            left: i % 2 === 0 ? `${4 + (i % 3) * 3}%` : `${85 + (i % 3) * 3}%`,
+            top: `${6 + Math.floor(i / 2) * 15}%`,
+            animationDelay: `${(i % 6) * 0.45}s`,
+            animationDuration: `${4 + (i % 4)}s`,
+            fontSize: `${18 + ((i * 7) % 16)}px`,
+          }}
+        >
+          {emojis[i % emojis.length]}
+        </span>
+      ))}
+      <style>{`
+        @keyframes mg-fiesta-flotar { 0%,100% { transform: translateY(0) rotate(-4deg); } 50% { transform: translateY(-12px) rotate(4deg); } }
+        .mg-fiesta-flota span { animation: mg-fiesta-flotar ease-in-out infinite; }
+        @media (prefers-reduced-motion: reduce) { .mg-fiesta-flota span { animation: none; } }
+      `}</style>
+    </div>
+  );
+}
+
+/** Va en el layout del portal: se abre solo al entrar (una vez por día) y con el botón de Inicio. */
+export function SaludoFiestas() {
+  const { data: roles = [] } = useQuery(myRolesQuery);
+  const [abierto, setAbierto] = useState(false);
+  const [actual, setActual] = useState<{ fiesta: Fiesta; foco: boolean } | null>(null);
+
+  // Apertura automática: una vez por día, por usuario, en esta PC
+  useEffect(() => {
+    const hoy = hoyCba();
+    const f = fiestaDe(hoy);
+    if (!f) return;
+    // Con ?saludo=… manda la vista previa
+    if (new URLSearchParams(window.location.search).get("saludo")) return;
+    let cancelado = false;
+    void supabase.auth.getSession().then(({ data }) => {
+      if (cancelado) return;
+      const clave = `mg-saludo-${f.fiesta}-${hoy}-${data.session?.user.id ?? "anon"}`;
+      if (leer(clave)) return;
+      guardar(clave);
+      setActual(f);
+      setAbierto(true);
+      void festejo(f.fiesta, f.foco);
+    });
+    return () => {
+      cancelado = true;
+    };
+  }, []);
+
+  // Vista previa para admin/senior: ?saludo=navidad | ?saludo=anonuevo
+  useEffect(() => {
+    if (!canEdit(roles)) return;
+    const p = new URLSearchParams(window.location.search).get("saludo");
+    if (p !== "navidad" && p !== "anonuevo") return;
+    setActual({ fiesta: p, foco: true });
+    setAbierto(true);
+    void festejo(p, true);
+  }, [roles]);
+
+  // Botón «Ver saludo» del Inicio
+  useEffect(() => {
+    const abrir = () => {
+      const f = fiestaDe(hoyCba());
+      if (!f) return;
+      setActual(f);
+      setAbierto(true);
+      void festejo(f.fiesta, f.foco);
+    };
+    window.addEventListener(EVENTO, abrir);
+    return () => window.removeEventListener(EVENTO, abrir);
+  }, []);
+
+  if (!actual) return null;
+  const t = TEXTO[actual.fiesta];
+  const anio = Number(hoyCba().slice(0, 4)) + (actual.fiesta === "anonuevo" && hoyCba().slice(5, 7) === "12" ? 1 : 0);
+
+  return (
+    <Dialog open={abierto} onOpenChange={setAbierto}>
+      <DialogContent className="max-w-lg overflow-hidden rounded-2xl border border-gold/30 bg-transparent p-0 shadow-2xl [&>button]:z-10 [&>button]:text-ink-foreground">
+        <div className="ink-panel relative rounded-2xl px-14 pb-8 pt-10 text-center">
+          <ElementosFlotantes fiesta={actual.fiesta} />
+          <p className="eyebrow relative">{t.eyebrow(anio)}</p>
+          <span className="gold-rule relative mx-auto mt-3" aria-hidden />
+          <p className="relative mt-5 text-5xl" aria-hidden>
+            {actual.fiesta === "navidad" ? "🎄" : "🥂"}
+          </p>
+          <DialogTitle className="relative mt-4 font-display text-3xl leading-tight md:text-4xl">{t.titulo}</DialogTitle>
+          <DialogDescription className="relative mx-auto mt-4 max-w-md text-base leading-relaxed text-ink-foreground/85">
+            {t.mensaje}
+          </DialogDescription>
+          <p className="relative mt-5 text-sm text-gold-soft">Mansilla Garzón &amp; Asoc.</p>
+          <Button className="relative mt-6" onClick={() => setAbierto(false)}>
+            ¡Gracias!
+          </Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** Botón discreto para el Inicio: solo aparece en las fechas del saludo. */
+export function BotonSaludo() {
+  const f = fiestaDe(hoyCba());
+  if (!f) return null;
+  return (
+    <button
+      type="button"
+      onClick={() => window.dispatchEvent(new Event(EVENTO))}
+      className="relative mt-4 inline-flex items-center gap-1.5 rounded-full border border-gold/40 px-3 py-1 text-xs font-medium text-gold-soft transition-colors hover:bg-gold/10"
+    >
+      <span aria-hidden>{f.fiesta === "navidad" ? "🎄" : "🥂"}</span> {TEXTO[f.fiesta].boton}
+    </button>
+  );
+}

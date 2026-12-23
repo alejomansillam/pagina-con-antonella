@@ -43,6 +43,7 @@ import { OfficialLines } from "@/components/official-lines";
 import { KudosWall } from "@/components/kudos-wall";
 import { Gallery } from "@/components/gallery";
 import { Seccion } from "@/components/seccion";
+import { BotonSaludo } from "@/components/saludo-fiestas";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({
@@ -158,6 +159,7 @@ function Dashboard() {
           {firstName ? `, ${firstName}` : ""} 👋
         </h1>
         <TuDia />
+        <BotonSaludo />
         {required.length > 0 && (
           <p className="relative mt-4 inline-flex items-center gap-2 rounded-full border border-gold/40 bg-gold/10 px-3 py-1 text-xs font-medium text-gold-soft">
             {complete
