@@ -203,7 +203,7 @@ function Tarjeta({ i, dias, equipos }: { i: Indicador; dias: number | null; equi
       )}
       <p className="mt-auto text-xs text-muted-foreground">
         Hoy <span className={cn("font-semibold tabular-nums", t.text)}>{pct(i.vamos, 2)}</span> · Meta{" "}
-        <span className="font-semibold tabular-nums text-foreground">{pct(i.objetivo)}</span>
+        <span className="font-semibold tabular-nums text-foreground">{pct(i.objetivo, decs(i.objetivo))}</span>
       </p>
     </article>
   );
@@ -264,7 +264,7 @@ function Equipos({ equipos, config, dias }: { equipos: Fila[]; config: Config; d
                       <div className="flex items-baseline justify-between gap-2 text-sm">
                         <span className="font-medium">{i.nombre.replace("Cuentas con pagos", "Con pagos").replace("Cuentas con ", "")}</span>
                         <span className={cn("tabular-nums text-xs", TONO[i.estado].text)}>
-                          {pct(i.vamos)}{i.objetivo != null && ` / ${pct(i.objetivo)}`}
+                          {pct(i.vamos, decs(i.objetivo))}{i.objetivo != null && ` / ${pct(i.objetivo, decs(i.objetivo))}`}
                         </span>
                       </div>
                       {i.objetivo != null && (
@@ -308,6 +308,9 @@ const fecha = (iso: string) =>
   new Date(iso).toLocaleString("es-AR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
 /** Selector de cartera (abogado). Controlado desde Tablero diario; en Inicio maneja su propio estado. */
+
+/** Metas chicas (menos de 1 %, como en la 111) se muestran con 2 decimales, igual que el Excel. */
+const decs = (v: number | null | undefined) => (v != null && v < 0.01 ? 2 : 1);
 export function SelectorCartera({ carteras, valor, onChange }: { carteras: CarteraTablero[]; valor: string; onChange: (c: string) => void }) {
   return (
     <div role="tablist" aria-label="Cartera" className="flex flex-wrap gap-2">
@@ -373,7 +376,7 @@ export function ComoVamos({
     const cerca = items
       .filter((i) => i.unidad === "cuentas" && (i.faltaPremio ?? 0) > 0)
       .sort((a, b) => (a.faltaPremio ?? 0) - (b.faltaPremio ?? 0))[0];
-    if (cerca) return `Estamos a ${num(cerca.faltaPremio!)} ${cerca.clave === "contacto" ? "contactos positivos" : cerca.clave === "pp" ? "planes de pago" : "cuentas con pago"} de la zona premio. ¡Entre todos se puede! 💪`;
+    if (cerca) return `Estamos a ${num(cerca.faltaPremio!)} ${cerca.clave === "contacto" ? "contactos positivos" : cerca.clave === "pp" ? "planes de pago" : cerca.clave === "canceladas" ? "cancelaciones" : "cuentas con pago"} de la zona premio. ¡Entre todos se puede! 💪`;
     return "¡Estamos en zona premio! Cada gestión suma para llegar al 100% 🔥";
   })();
 
@@ -492,7 +495,7 @@ export function ComoVamos({
         )}
       </section>
 
-      <div className="stagger-children grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className={cn("stagger-children grid gap-4 sm:grid-cols-2", items.length > 4 ? "xl:grid-cols-5" : "xl:grid-cols-4")}>
         {items.map((i) => (
           <Tarjeta key={i.clave} i={i} dias={dias} equipos={nEquipos} />
         ))}

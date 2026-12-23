@@ -28,6 +28,8 @@ export type Config = {
   obj_pp: number | null;
   obj_pagos: number | null;
   obj_cobranza: number | null;
+  /** Solo carteras cuyo Excel trae la fila «Canceladas» (hoy, la 111). */
+  obj_canceladas?: number | null;
   obj_ranking: string | null;
   cobrado: number | null;
   pct_cobranza: number | null;
@@ -253,6 +255,7 @@ export function indicadores(t: Fila | null, c: Config | null, fraccion = ritmoMe
     cuentas("contacto", "Contacto positivo", c.obj_contacto, t?.positivos ?? 0),
     cuentas("pp", "Cuentas con PP activo", c.obj_pp, t?.planes ?? 0),
     cuentas("pagos", "Cuentas con pagos", c.obj_pagos, t?.pagos ?? 0),
+    ...(c.obj_canceladas ? [cuentas("canceladas", "Canceladas", c.obj_canceladas, t?.cancelan ?? 0)] : []),
     {
       clave: "cobranza", nombre: "Cobranza sobre el padrón", objetivo: oc, vamos: cob, unidad: "$",
       avance: oc ? ratio(cob, oc) : null, falta: faltaCob, faltaPremio: premioCob, estado: estado(cob, oc),
@@ -263,7 +266,7 @@ export function indicadores(t: Fila | null, c: Config | null, fraccion = ritmoMe
 }
 
 export const tieneObjetivos = (c: Config | null) =>
-  !!c && [c.obj_contacto, c.obj_pp, c.obj_pagos, c.obj_cobranza].some((v) => v != null && v > 0);
+  !!c && [c.obj_contacto, c.obj_pp, c.obj_pagos, c.obj_cobranza, c.obj_canceladas].some((v) => v != null && v > 0);
 
 // ---------- Lectura del Excel de exportación ----------
 
@@ -349,7 +352,7 @@ export async function leerComoVamos(file: File): Promise<Partial<Config> | null>
   const fila = (re: RegExp) => g.findIndex((r) => re.test(String(r?.[N] ?? "")));
   const numero = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
   const out: Partial<Config> = {};
-  const obj = (re: RegExp, k: "obj_contacto" | "obj_pp" | "obj_pagos" | "obj_cobranza") => {
+  const obj = (re: RegExp, k: "obj_contacto" | "obj_pp" | "obj_pagos" | "obj_cobranza" | "obj_canceladas") => {
     const i = fila(re);
     const v = i >= 0 ? numero(g[i]?.[M]) : null;
     if (v != null && v > 0 && v < 1) out[k] = v;
@@ -358,6 +361,7 @@ export async function leerComoVamos(file: File): Promise<Partial<Config> | null>
   obj(/contacto positivo/i, "obj_contacto");
   obj(/pp activo/i, "obj_pp");
   obj(/cuentas con pagos/i, "obj_pagos");
+  obj(/^\s*canceladas/i, "obj_canceladas");
   const ic = obj(/cobranza/i, "obj_cobranza");
   if (ic >= 0) {
     const pctCob = numero(g[ic]?.[O]);
@@ -401,10 +405,14 @@ function leerRefinanciaciones(g: unknown[][]): Record<string, number> | null {
 async function guardarManual(cartera: string, manual: Partial<Config>) {
   const upd = (m: Partial<Config>) =>
     supabase.from("carteras").update({ ...m, updated_at: new Date().toISOString() } as never).eq("codigo", cartera);
-  let { error } = await upd(manual);
-  if (error && /planes_excel/.test(error.message)) {
-    const { planes_excel: _omit, ...resto } = manual;
-    ({ error } = await upd(resto));
+  let datos: Record<string, unknown> = { ...manual };
+  let { error } = await upd(datos as Partial<Config>);
+  for (const col of ["planes_excel", "obj_canceladas"]) {
+    if (error && error.message.includes(col)) {
+      const { [col]: _omit, ...resto } = datos;
+      datos = resto;
+      ({ error } = await upd(datos as Partial<Config>));
+    }
   }
   if (error) throw error;
 }
@@ -418,7 +426,7 @@ export async function importarTablero(file: File, cartera: string, onProgress: (
   }
   // Primero lo cargado a mano (objetivos, cobranza y planes de pago): así la foto del día ya usa esos planes.
   // Si el Excel no trae «Refinanciaciones Activas», se limpia y se cuentan los planes activos a hoy de Hoja1.
-  const manual = { planes_excel: null, ...(await leerComoVamos(file)) } as Partial<Config>;
+  const manual = { planes_excel: null, obj_canceladas: null, ...(await leerComoVamos(file)) } as Partial<Config>;
   onProgress("Actualizando cobranza, objetivos y planes de pago…");
   await guardarManual(cartera, manual);
   const CHUNK = 2500;

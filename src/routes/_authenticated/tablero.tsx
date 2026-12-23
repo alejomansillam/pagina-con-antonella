@@ -106,6 +106,7 @@ const CAMPOS_PCT = [
   ["obj_pp", "Cuentas con PP activo"],
   ["obj_pagos", "Cuentas con pagos"],
   ["obj_cobranza", "Cobranza s/ padrón"],
+  ["obj_canceladas", "Canceladas"],
 ] as const;
 
 type Clave = "periodo" | "obj_ranking" | "ranking" | "cobrado" | "pct_cobranza" | (typeof CAMPOS_PCT)[number][0];
@@ -125,6 +126,7 @@ function Objetivos({ config }: { config: Config }) {
     obj_pp: aPct(c.obj_pp),
     obj_pagos: aPct(c.obj_pagos),
     obj_cobranza: aPct(c.obj_cobranza),
+    obj_canceladas: aPct(c.obj_canceladas ?? null),
   }) satisfies Form;
   const [f, setF] = useState<Form>(() => toForm(config));
   const [busy, setBusy] = useState(false);
@@ -146,6 +148,7 @@ function Objetivos({ config }: { config: Config }) {
         obj_pp: p100(f.obj_pp),
         obj_pagos: p100(f.obj_pagos),
         obj_cobranza: p100(f.obj_cobranza),
+        ...(f.obj_canceladas || config.obj_canceladas != null ? { obj_canceladas: p100(f.obj_canceladas) } : {}),
         updated_at: new Date().toISOString(),
       })
       .eq("codigo", config.codigo);
@@ -168,7 +171,9 @@ function Objetivos({ config }: { config: Config }) {
       <p className="text-xs text-muted-foreground">Dejá un objetivo vacío si todavía no está definido.</p>
       <div className="grid gap-3 sm:grid-cols-2">
         {campo("periodo", "Período")}
-        {CAMPOS_PCT.map(([k, l]) => campo(k, l, "%"))}
+        {CAMPOS_PCT.filter(([k]) => k !== "obj_canceladas" || config.codigo === "111" || config.obj_canceladas != null).map(([k, l]) =>
+          campo(k, l, "%"),
+        )}
         {campo("obj_ranking", "Objetivo de ranking")}
         {campo("ranking", "Ranking actual")}
         {campo("cobrado", "Cobrado a la fecha", "$")}
