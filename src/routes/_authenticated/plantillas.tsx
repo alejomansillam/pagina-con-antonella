@@ -102,7 +102,7 @@ function AcuerdoOficial() {
     <section className="rounded-2xl border-2 border-primary/40 bg-primary/5 p-6 shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Módulo · Acuerdo Oficial de Pago</p>
+          <p className="text-[11px] font-semibold text-muted-foreground">Módulo · Acuerdo Oficial de Pago</p>
           <h2 className="mt-1 font-display text-xl">Acuerdo Oficial de Pago</h2>
           <p className="mt-1 text-sm text-muted-foreground">Texto oficial, adaptado al protocolo de tono Naranja X. Reemplazá lo que está entre corchetes antes de enviarlo.</p>
         </div>
@@ -132,7 +132,7 @@ function ConstanciasDeuda() {
   const copy = () => { navigator.clipboard.writeText(CONSTANCIA_TIPIFICACION); toast.success("Tipificación copiada al portapapeles"); };
   return (
     <section className="rounded-2xl border-2 border-primary/40 bg-primary/5 p-6 shadow-sm">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Módulo · Proceso</p>
+      <p className="text-[11px] font-semibold text-muted-foreground">Módulo · Proceso</p>
       <h2 className="mt-1 font-display text-xl">Constancias de Deuda — Protocolo operativo</h2>
 
       <div className="mt-4 grid gap-4 md:grid-cols-3">
@@ -262,7 +262,7 @@ function Plantillas() {
             }}
             className="flex flex-col rounded-xl border border-border bg-card p-5 outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <p className="text-xs uppercase tracking-wider text-muted-foreground">{x.g}</p>
+            <p className="text-xs text-muted-foreground">{x.g}</p>
             <h2 className="mt-1 font-medium">{x.t}</h2>
             <p className="mt-2 flex-1 whitespace-pre-line text-sm text-muted-foreground">{x.x}</p>
             <div className="mt-4 flex flex-wrap items-center gap-3">
