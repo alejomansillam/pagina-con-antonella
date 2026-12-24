@@ -5,6 +5,7 @@ import { toast } from "sonner";
 
 import { articlesQuery, categoriesQuery, progressQuery, setRead, tintFor } from "@/lib/kb";
 import { ArticleBody } from "@/components/article-body";
+import { CapturasManual } from "@/components/capturas-manual";
 import { PortalGuideSteps } from "@/components/portal-guide-steps";
 import { GUIDE_ARTICLE_SLUG } from "@/lib/portal-guide";
 import { MANUAL_QUIZZES } from "@/lib/manual-quiz";
@@ -137,6 +138,7 @@ function ArticlePage() {
 
       <div className="mt-8 border-t border-border pt-8">
         {slug === GUIDE_ARTICLE_SLUG ? <PortalGuideSteps /> : <ArticleBody body={article.body} />}
+        <CapturasManual body={article.body} />
       </div>
 
       {slug !== GUIDE_ARTICLE_SLUG && <div className="mt-6"><ManualEditor key={article.id + article.body.length} article={article} quiz={quiz} /></div>}

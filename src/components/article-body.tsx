@@ -1,7 +1,8 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { ZoomIn } from "lucide-react";
 
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { esImagenManual, imagenManual } from "@/lib/manual-imagenes";
 
 
 function inline(text: string, keyBase: string): ReactNode[] {
@@ -90,8 +91,25 @@ export function ArticleBody({ body }: { body: string }) {
 }
 
 /** Captura de manual ampliable en un visor modal. */
-function ZoomableImage({ src, alt }: { src: string; alt: string }) {
+function ZoomableImage({ src: original, alt }: { src: string; alt: string }) {
   const [open, setOpen] = useState(false);
+  // Capturas de los manuales escritos en Lovable: se reemplazan por las del portal (datos personales tapados)
+  const [src, setSrc] = useState(esImagenManual(original) ? "" : original);
+  useEffect(() => {
+    if (!esImagenManual(original)) return setSrc(original);
+    let vivo = true;
+    void imagenManual(original).then((img) => vivo && setSrc(img ?? "falta"));
+    return () => {
+      vivo = false;
+    };
+  }, [original]);
+  if (!src) return <div className="my-6 h-48 animate-pulse rounded-lg border border-border bg-muted" aria-label={alt} />;
+  if (src === "falta")
+    return (
+      <p className="my-6 rounded-lg border border-dashed border-border p-4 text-xs text-muted-foreground">
+        Captura pendiente de subir: {alt}
+      </p>
+    );
 
   return (
     <figure className="my-6 not-prose">
