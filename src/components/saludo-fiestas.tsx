@@ -34,7 +34,7 @@ const TEXTO: Record<Fiesta, { eyebrow: (y: number) => string; titulo: string; me
     titulo: "¡Feliz Navidad, equipo!",
     mensaje:
       "Gracias por el compromiso, el compañerismo y cada día compartido. Que estas fiestas traigan paz, descanso y lindos momentos con los suyos.",
-    emojis: ["🎄", "🎅", "✨", "⭐", "🎁", "❄️"],
+    emojis: ["🎄", "🔔", "✨", "⭐", "🎁", "❄️"],
     colores: ["#C0392B", "#1E8449", "#D4AF37", "#FFFFFF", "#2B3E5C"],
     boton: "Ver saludo de Navidad",
   },
@@ -48,6 +48,9 @@ const TEXTO: Record<Fiesta, { eyebrow: (y: number) => string; titulo: string; me
     boton: "Ver saludo de Año Nuevo",
   },
 };
+
+/** Papá Noel en su trineo con tres renos (ilustración propia del portal, SVG estático). */
+const TRINEO_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 150" width="100%" height="100%"> <path d="M150 92 C 200 70, 250 78, 300 70 S 370 62, 392 58" fill="none" stroke="#7a4a1f" stroke-width="2"/> <defs><g id="reno"> <ellipse cx="0" cy="0" rx="22" ry="11" fill="#b07a3c"/> <ellipse cx="-4" cy="4" rx="12" ry="5" fill="#e8cfa6"/> <path d="M-16 6 l-8 16 M-8 8 l-2 18 M12 8 l8 15 M18 4 l14 10" stroke="#8a5a2b" stroke-width="4" stroke-linecap="round"/> <path d="M14 -6 q8 -10 14 -14" stroke="#b07a3c" stroke-width="8" stroke-linecap="round"/> <circle cx="30" cy="-22" r="9" fill="#b07a3c"/> <ellipse cx="38" cy="-19" rx="5" ry="4" fill="#c9905a"/> <circle cx="42" cy="-19" r="2.6" fill="#d62f2f"/> <circle cx="31" cy="-25" r="1.6" fill="#2b1a0e"/> <path d="M26 -30 l-4 -12 m2 6 l-6 -3 M32 -31 l4 -12 m-2 6 l6 -3" stroke="#6b4423" stroke-width="2.4" stroke-linecap="round" fill="none"/> <path d="M22 -14 q8 6 16 0" stroke="#d62f2f" stroke-width="4" fill="none" stroke-linecap="round"/> <path d="M-22 -2 q-6 -4 -8 2" stroke="#e8cfa6" stroke-width="4" stroke-linecap="round" fill="none"/> </g></defs> <use href="#reno" transform="translate(232 98)"/> <use href="#reno" transform="translate(300 88)"/> <use href="#reno" transform="translate(366 78)"/> <path d="M20 118 h118 q14 0 16 -12" fill="none" stroke="#d4af37" stroke-width="5" stroke-linecap="round"/> <path d="M40 118 v-10 M120 118 v-10" stroke="#d4af37" stroke-width="4"/> <path d="M14 70 q-4 30 22 38 h96 q22 0 26 -26 l4 -16 h-22 q-6 14 -20 14 h-60 q-14 0 -20 -16 z" fill="#d62f2f"/> <path d="M30 104 h104" stroke="#a51f1f" stroke-width="3"/> <path d="M12 72 q-10 -26 10 -36 q16 -8 28 6 q10 14 0 30 z" fill="#8B1E1E"/> <path d="M24 38 q6 -8 14 -2" stroke="#7a1d1d" stroke-width="4" fill="none" stroke-linecap="round"/> <ellipse cx="84" cy="66" rx="24" ry="20" fill="#d62f2f"/> <rect x="62" y="68" width="44" height="6" rx="3" fill="#2b1a0e"/> <rect x="80" y="67" width="8" height="8" rx="1.5" fill="#d4af37"/> <circle cx="86" cy="36" r="14" fill="#f6d2b8"/> <path d="M70 38 q16 30 32 0 q-4 8 -16 8 q-12 0 -16 -8 z" fill="#ffffff"/> <path d="M79 44 q7 4 14 0" stroke="#e7e7e7" stroke-width="3" fill="none" stroke-linecap="round"/> <circle cx="81" cy="34" r="1.8" fill="#2b1a0e"/><circle cx="91" cy="34" r="1.8" fill="#2b1a0e"/> <circle cx="86" cy="38" r="2.4" fill="#e89b84"/> <path d="M71 28 q14 -26 34 -10 q6 6 6 14 l-6 -2 q-2 -8 -10 -10 z" fill="#d62f2f"/> <rect x="69" y="24" width="34" height="7" rx="3.5" fill="#ffffff"/> <circle cx="111" cy="33" r="5" fill="#ffffff"/> <path d="M104 58 q14 -10 16 -26" stroke="#d62f2f" stroke-width="9" stroke-linecap="round" fill="none"/> <circle cx="120" cy="28" r="6" fill="#ffffff"/> </svg>`;
 
 const sinMovimiento = () =>
   typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -100,11 +103,11 @@ export function vueloPapaNoel() {
     const st = document.createElement("style");
     st.id = "mg-vuelo-estilo";
     st.textContent = `
-@keyframes mg-vuelo { 0% { transform: translate3d(-260px, 0, 0); } 25% { transform: translate3d(25vw, -18px, 0); }
+@keyframes mg-vuelo { 0% { transform: translate3d(-340px, 0, 0); } 25% { transform: translate3d(25vw, -18px, 0); }
   50% { transform: translate3d(50vw, 6px, 0); } 75% { transform: translate3d(75vw, -14px, 0); } 100% { transform: translate3d(calc(100vw + 60px), 0, 0); } }
 @keyframes mg-vuelo-copo { 0% { opacity: .9; transform: translateY(0); } 100% { opacity: 0; transform: translateY(26px); } }
-.mg-vuelo { position: absolute; top: 16vh; left: 0; display: flex; align-items: center; gap: 6px; font-size: 44px;
-  animation: mg-vuelo 7.5s cubic-bezier(.45,.05,.55,.95) forwards; will-change: transform; filter: drop-shadow(0 4px 10px rgba(0,0,0,.25)); }
+.mg-vuelo { position: absolute; top: 14vh; left: 0; display: flex; align-items: center; gap: 6px;
+  animation: mg-vuelo 8s cubic-bezier(.45,.05,.55,.95) forwards; will-change: transform; filter: drop-shadow(0 4px 10px rgba(0,0,0,.25)); }
 .mg-vuelo .mg-estela-v { font-size: 14px; letter-spacing: .35em; color: #9DB8E0; text-shadow: 0 0 6px rgba(255,255,255,.9); }
 .mg-vuelo .mg-estela-v span { display: inline-block; animation: mg-vuelo-copo 1.2s ease-in infinite; }`;
     document.head.appendChild(st);
@@ -123,11 +126,12 @@ export function vueloPapaNoel() {
     estela.appendChild(sp);
   });
   const santa = document.createElement("span");
-  santa.textContent = "🎅";
+  santa.style.cssText = "display:block;width:280px;height:100px;";
+  santa.innerHTML = TRINEO_SVG; // ilustración fija del portal, sin datos de usuario
   trineo.append(estela, santa);
   capa.appendChild(trineo);
   document.body.appendChild(capa);
-  window.setTimeout(() => capa.remove(), 8200);
+  window.setTimeout(() => capa.remove(), 8600);
 }
 
 /** Va en el Inicio: en la ventana de Navidad, Papá Noel cruza la pantalla una vez por día (por usuario, en esta PC). */
@@ -174,9 +178,9 @@ function ElementosFlotantes({ fiesta }: { fiesta: Fiesta }) {
       ))}
       {fiesta === "navidad" ? (
         // Papá Noel cruzando de lado a lado por arriba, con una estela de nieve
-        <span className="mg-papanoel absolute left-0 top-3 flex items-center gap-1 text-3xl">
+        <span className="mg-papanoel absolute left-0 top-2 flex items-center gap-1">
           <span className="mg-estela text-sm tracking-[0.3em] text-white/70">❄ ✦ ❄ ✦</span>
-          <span>🎅</span>
+          <span className="block h-[46px] w-[130px]" dangerouslySetInnerHTML={{ __html: TRINEO_SVG }} />
         </span>
       ) : (
         // Estrella fugaz en diagonal por la esquina superior, con estela dorada
@@ -187,7 +191,7 @@ function ElementosFlotantes({ fiesta }: { fiesta: Fiesta }) {
       )}
       <style>{`
         @keyframes mg-papanoel { 0% { transform: translateX(-30%); opacity: 0; } 6% { opacity: 1; } 55% { opacity: 1; } 62%, 100% { transform: translateX(var(--mg-ancho)); opacity: 0; } }
-        .mg-papanoel { --mg-ancho: 560px; animation: mg-papanoel 9s linear infinite; }
+        .mg-papanoel { --mg-ancho: 600px; animation: mg-papanoel 9s linear infinite; }
         .mg-estela { filter: drop-shadow(0 0 4px rgba(255,255,255,.6)); }
         @keyframes mg-fugaz { 0% { transform: translate(0, 0) rotate(0); opacity: 0; } 4% { opacity: 1; } 22% { transform: translate(260px, 120px); opacity: 0; } 100% { transform: translate(260px, 120px); opacity: 0; } }
         .mg-fugaz { left: 48%; top: -6px; animation: mg-fugaz 4.5s ease-out infinite; }
@@ -249,6 +253,7 @@ export function SaludoFiestas() {
       setActual(f);
       setAbierto(true);
       void festejo(f.fiesta, f.foco);
+      if (f.fiesta === "navidad") window.setTimeout(vueloPapaNoel, 600);
     };
     window.addEventListener(EVENTO, abrir);
     return () => window.removeEventListener(EVENTO, abrir);
@@ -300,8 +305,9 @@ export function BotonSaludo() {
     window.addEventListener(CERRADO, ver);
     return () => window.removeEventListener(CERRADO, ver);
   }, [f?.fiesta]);
-  // Fuera de las fechas, o si ya lo cerraste hoy, no aparece nada
-  if (!f || cerrado) return null;
+  // Fuera de las fechas no aparece nada. Si ya lo cerraste hoy se oculta, salvo los días de foco
+  // (24 y 25 en Navidad; 30, 31 y 1.º en Año Nuevo), en que se puede repetir las veces que quieras.
+  if (!f || (cerrado && !f.foco)) return null;
   return (
     <button
       type="button"
