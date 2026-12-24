@@ -20,7 +20,7 @@ function PisoDeudaPage() {
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       <div>
-        <span className="rounded-md border border-border bg-secondary px-2 py-0.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Uso interno</span>
+        <span className="rounded-md border border-border bg-secondary px-2 py-0.5 text-[11px] font-semibold text-muted-foreground">Uso interno</span>
         <h1 className="mt-2 font-display text-3xl">Piso de deuda</h1>
         <p className="mt-1 text-muted-foreground">Ingresá a mano los datos de la página Abogados NX.</p>
       </div>

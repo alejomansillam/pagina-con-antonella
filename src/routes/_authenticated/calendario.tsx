@@ -313,7 +313,7 @@ function Calendario() {
   return (
     <div className="space-y-8">
       <header>
-        <p className="text-[11px] uppercase tracking-[0.14em] text-muted-foreground">Equipo</p>
+        <p className="text-[11px] text-muted-foreground">Equipo</p>
         <h1 className="font-display text-3xl">Calendario y Vacaciones</h1>
         <p className="mt-1 text-sm text-muted-foreground">
           Feriados, cumpleaños del equipo y vacaciones de los gestores. {editor ? "Como Admin/Senior podés cargar y editar vacaciones abajo." : "Vista de consulta."}
@@ -335,7 +335,7 @@ function Calendario() {
               ))}
             </div>
           </div>
-          <div className="grid grid-cols-7 gap-1 text-center text-[11px] uppercase tracking-wider text-muted-foreground">
+          <div className="grid grid-cols-7 gap-1 text-center text-[11px] text-muted-foreground">
             {WEEK.map((w) => <div key={w} className="py-1">{w}</div>)}
           </div>
           <div className="grid grid-cols-7 gap-1">
@@ -383,7 +383,7 @@ function Calendario() {
 
         <aside className="space-y-4">
           <section className="rounded-xl border border-border bg-card p-4 shadow-sm">
-            <p className="text-[11px] uppercase tracking-[0.14em] text-muted-foreground">{selKey === today ? "Hoy" : "Día elegido"}</p>
+            <p className="text-[11px] text-muted-foreground">{selKey === today ? "Hoy" : "Día elegido"}</p>
             <h3 className="font-display text-lg">{fechaLarga(selKey)}</h3>
             <ul className="mt-3 space-y-2">
               {selItems.length === 0 && <li className="text-sm text-muted-foreground">Sin eventos.</li>}
