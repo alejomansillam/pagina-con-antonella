@@ -21,7 +21,7 @@ export function BrandMark({
     <img
       src={tone === "inverted" ? LOGO_WHITE_URL : LOGO_URL}
       alt="Mansilla Garzón & Asociados"
-      className={cn("h-10 w-auto object-contain", className)}
+      className={cn("h-9 w-auto shrink-0 object-contain", className)}
     />
   );
 }
@@ -41,7 +41,7 @@ export function BrandLock({
       <span className="leading-tight">
         <span
           className={cn(
-            "block font-display text-[0.95rem] font-bold",
+            "block text-sm font-semibold",
             tone === "inverted" ? "text-ink-foreground" : "text-foreground",
           )}
         >
@@ -49,7 +49,7 @@ export function BrandLock({
         </span>
         <span
           className={cn(
-            "block text-[0.7rem] uppercase tracking-[0.14em]",
+            "block text-xs",
             tone === "inverted" ? "text-ink-foreground/60" : "text-muted-foreground",
           )}
         >

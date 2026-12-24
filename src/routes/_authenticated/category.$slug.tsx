@@ -63,7 +63,7 @@ function CategoryPage() {
         <p className="mt-3 max-w-3xl text-muted-foreground">{category.summary}</p>
 
         <div className="mt-6 rounded-2xl border border-border bg-card p-6">
-          <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+          <p className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
             <Target className="size-3.5" aria-hidden />
             Al terminar esta sección deberías poder
           </p>

@@ -164,7 +164,7 @@ function Planes() {
     <div className="space-y-5">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div className="space-y-1">
-          <p className="text-[11px] uppercase tracking-[0.14em] text-muted-foreground">Operación</p>
+          <p className="text-[11px] text-muted-foreground">Operación</p>
           <h1 className="font-serif text-3xl">{single ? "Mis planes de pago" : "Seguimiento de Planes de Pago"}</h1>
           <p className="text-sm text-muted-foreground">Revisá tus planes pendientes, vencimientos y cuotas impagas.</p>
           <p className="text-xs text-muted-foreground">{up ? `Última actualización: ${fdt(up.uploaded_at)}` : "Todavía no se cargó ningún archivo de planes."}</p>
@@ -196,7 +196,7 @@ function Planes() {
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {[["Planes pendientes", kpi.pend, ""], ["Planes vencidos", kpi.vencido, "text-destructive"], ["Próximos a vencer", kpi.proximo, "text-amber-600"], ["Planes al día", kpi.ok, "text-emerald-600"]].map(([l, v, c]) => (
           <div key={l as string} className="rounded-xl border bg-card p-4">
-            <p className="text-[11px] uppercase tracking-[0.12em] text-muted-foreground">{l}</p>
+            <p className="text-[11px] text-muted-foreground">{l}</p>
             <p className={cn("mt-1 text-3xl font-semibold", c as string)}>{(v as number).toLocaleString("es-AR")}</p>
           </div>
         ))}
@@ -235,7 +235,7 @@ function Planes() {
               {!single && (
                 <button onClick={() => setOpenG({ ...openG, [g]: !open })} className="flex w-full items-center justify-between gap-3 p-4 text-left">
                   <div>
-                    <p className="font-medium uppercase tracking-wide">{g}</p>
+                    <p className="font-medium">{g}</p>
                     <p className="text-xs text-muted-foreground">{c.pe} pendientes · <span className="text-destructive">{c.v} vencidos</span> · <span className="text-amber-600">{c.p} próximos</span></p>
                   </div>
                   <span className="flex items-center gap-1 text-sm font-semibold">{all.length} {open ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}</span>

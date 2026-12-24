@@ -37,7 +37,7 @@ export function SaludosRecibidos() {
   return (
     <section className="relative overflow-hidden rounded-2xl border-2 border-gold/60 bg-gradient-to-br from-gold/15 via-card to-rose-500/[0.06] p-6 shadow-[0_10px_30px_-12px_rgba(212,175,55,0.45)]">
       <span aria-hidden className="pointer-events-none absolute -right-4 -top-6 select-none text-8xl opacity-15">🎈</span>
-      <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-gold">Tu cumpleaños</p>
+      <p className="text-[11px] font-semibold text-gold">Tu cumpleaños</p>
       <h2 className="mt-1 font-display text-2xl md:text-3xl">
         {esHoy ? `¡Feliz cumpleaños${nombre ? `, ${nombre}` : ""}! 🎂` : "Tus saludos de cumpleaños 🎂"}
       </h2>

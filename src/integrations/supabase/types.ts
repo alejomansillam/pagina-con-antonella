@@ -1573,6 +1573,39 @@ export type Database = {
           },
         ]
       }
+      resenas_google: {
+        Row: {
+          autor: string
+          created_at: string
+          creado_por: string | null
+          estrellas: number
+          fecha: string
+          id: string
+          mencion: string | null
+          texto: string
+        }
+        Insert: {
+          autor: string
+          created_at?: string
+          creado_por?: string | null
+          estrellas: number
+          fecha?: string
+          id?: string
+          mencion?: string | null
+          texto?: string
+        }
+        Update: {
+          autor?: string
+          created_at?: string
+          creado_por?: string | null
+          estrellas?: number
+          fecha?: string
+          id?: string
+          mencion?: string | null
+          texto?: string
+        }
+        Relationships: []
+      }
       role_invites: {
         Row: {
           created_at: string

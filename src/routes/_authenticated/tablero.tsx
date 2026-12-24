@@ -43,7 +43,6 @@ function Tablero() {
     <div className="space-y-8">
       <header>
         <p className="eyebrow">Seguimiento diario</p>
-        <span className="gold-rule mt-3" aria-hidden />
         <h1 className="mt-4 font-display text-4xl">Tablero diario</h1>
         <p className="mt-2 max-w-2xl text-muted-foreground">
           Objetivos del mes y avance del padrón vigente de cada abogado, calculados con la

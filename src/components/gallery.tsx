@@ -334,7 +334,7 @@ export function Gallery({ limite }: { limite?: number } = {}) {
             return (
               <Fragment key={p.id}>
                 {nuevoGrupo && (
-                  <h3 className="col-span-full mt-2 border-b border-border pb-1 text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground first:mt-0">
+                  <h3 className="col-span-full mt-2 border-b border-border pb-1 text-xs font-semibold text-muted-foreground first:mt-0">
                     {grupo}
                   </h3>
                 )}

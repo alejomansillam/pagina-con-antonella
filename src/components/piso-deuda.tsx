@@ -107,7 +107,7 @@ export function PisoDeudaCalc({ initialAbogado = "", compact = false }: { initia
       </div>
 
       <div className="rounded-lg border-2 border-primary/30 bg-secondary/40 p-4">
-        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">Piso de deuda</p>
+        <p className="text-xs font-semibold text-muted-foreground">Piso de deuda</p>
         <p className="mt-1 font-display text-3xl">{piso != null ? fmt(piso) : "—"}</p>
         <p className="mt-1 text-sm text-muted-foreground">
           {factor != null && Number.isFinite(coef)

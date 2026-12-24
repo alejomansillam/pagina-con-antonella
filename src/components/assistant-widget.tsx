@@ -164,7 +164,7 @@ export function AssistantWidget() {
       )}
       <button
         type="button" onClick={() => setOpen((o) => !o)} aria-label={open ? "Cerrar asistente" : "Abrir asistente del portal"} aria-expanded={open}
-        className="fixed bottom-5 right-5 z-50 inline-flex items-center gap-2 rounded-full bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground shadow-lg hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        className="fixed bottom-5 right-5 z-50 inline-flex print:hidden items-center gap-2 rounded-full bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground shadow-lg hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         <BookOpenCheck className="size-5" aria-hidden /> <span className="hidden sm:inline">Asistente</span>
       </button>

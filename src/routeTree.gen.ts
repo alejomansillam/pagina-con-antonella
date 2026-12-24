@@ -30,6 +30,7 @@ import { Route as AuthenticatedPerfilRouteImport } from './routes/_authenticated
 import { Route as AuthenticatedPisoDeudaRouteImport } from './routes/_authenticated/piso-deuda'
 import { Route as AuthenticatedPlanesRouteImport } from './routes/_authenticated/planes'
 import { Route as AuthenticatedPlantillasRouteImport } from './routes/_authenticated/plantillas'
+import { Route as AuthenticatedResenasRouteImport } from './routes/_authenticated/resenas'
 import { Route as AuthenticatedResumenRouteImport } from './routes/_authenticated/resumen'
 import { Route as AuthenticatedSavedRouteImport } from './routes/_authenticated/saved'
 import { Route as AuthenticatedSugerenciasRouteImport } from './routes/_authenticated/sugerencias'
@@ -149,6 +150,11 @@ const AuthenticatedPlantillasRoute = AuthenticatedPlantillasRouteImport.update({
   path: '/plantillas',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedResenasRoute = AuthenticatedResenasRouteImport.update({
+  id: '/resenas',
+  path: '/resenas',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedResumenRoute = AuthenticatedResumenRouteImport.update({
   id: '/resumen',
   path: '/resumen',
@@ -220,6 +226,7 @@ export interface FileRoutesByFullPath {
   '/piso-deuda': typeof AuthenticatedPisoDeudaRoute
   '/planes': typeof AuthenticatedPlanesRoute
   '/plantillas': typeof AuthenticatedPlantillasRoute
+  '/resenas': typeof AuthenticatedResenasRoute
   '/resumen': typeof AuthenticatedResumenRoute
   '/saved': typeof AuthenticatedSavedRoute
   '/sugerencias': typeof AuthenticatedSugerenciasRoute
@@ -251,6 +258,7 @@ export interface FileRoutesByTo {
   '/piso-deuda': typeof AuthenticatedPisoDeudaRoute
   '/planes': typeof AuthenticatedPlanesRoute
   '/plantillas': typeof AuthenticatedPlantillasRoute
+  '/resenas': typeof AuthenticatedResenasRoute
   '/resumen': typeof AuthenticatedResumenRoute
   '/saved': typeof AuthenticatedSavedRoute
   '/sugerencias': typeof AuthenticatedSugerenciasRoute
@@ -284,6 +292,7 @@ export interface FileRoutesById {
   '/_authenticated/piso-deuda': typeof AuthenticatedPisoDeudaRoute
   '/_authenticated/planes': typeof AuthenticatedPlanesRoute
   '/_authenticated/plantillas': typeof AuthenticatedPlantillasRoute
+  '/_authenticated/resenas': typeof AuthenticatedResenasRoute
   '/_authenticated/resumen': typeof AuthenticatedResumenRoute
   '/_authenticated/saved': typeof AuthenticatedSavedRoute
   '/_authenticated/sugerencias': typeof AuthenticatedSugerenciasRoute
@@ -317,6 +326,7 @@ export interface FileRouteTypes {
     | '/piso-deuda'
     | '/planes'
     | '/plantillas'
+    | '/resenas'
     | '/resumen'
     | '/saved'
     | '/sugerencias'
@@ -348,6 +358,7 @@ export interface FileRouteTypes {
     | '/piso-deuda'
     | '/planes'
     | '/plantillas'
+    | '/resenas'
     | '/resumen'
     | '/saved'
     | '/sugerencias'
@@ -380,6 +391,7 @@ export interface FileRouteTypes {
     | '/_authenticated/piso-deuda'
     | '/_authenticated/planes'
     | '/_authenticated/plantillas'
+    | '/_authenticated/resenas'
     | '/_authenticated/resumen'
     | '/_authenticated/saved'
     | '/_authenticated/sugerencias'
@@ -546,6 +558,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPlantillasRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/resenas': {
+      id: '/_authenticated/resenas'
+      path: '/resenas'
+      fullPath: '/resenas'
+      preLoaderRoute: typeof AuthenticatedResenasRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/resumen': {
       id: '/_authenticated/resumen'
       path: '/resumen'
@@ -631,6 +650,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedPisoDeudaRoute: typeof AuthenticatedPisoDeudaRoute
   AuthenticatedPlanesRoute: typeof AuthenticatedPlanesRoute
   AuthenticatedPlantillasRoute: typeof AuthenticatedPlantillasRoute
+  AuthenticatedResenasRoute: typeof AuthenticatedResenasRoute
   AuthenticatedResumenRoute: typeof AuthenticatedResumenRoute
   AuthenticatedSavedRoute: typeof AuthenticatedSavedRoute
   AuthenticatedSugerenciasRoute: typeof AuthenticatedSugerenciasRoute
@@ -661,6 +681,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedPisoDeudaRoute: AuthenticatedPisoDeudaRoute,
   AuthenticatedPlanesRoute: AuthenticatedPlanesRoute,
   AuthenticatedPlantillasRoute: AuthenticatedPlantillasRoute,
+  AuthenticatedResenasRoute: AuthenticatedResenasRoute,
   AuthenticatedResumenRoute: AuthenticatedResumenRoute,
   AuthenticatedSavedRoute: AuthenticatedSavedRoute,
   AuthenticatedSugerenciasRoute: AuthenticatedSugerenciasRoute,

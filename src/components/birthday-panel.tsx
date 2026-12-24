@@ -47,7 +47,7 @@ export function BirthdayPanel({
                 key={b.id}
                 className="relative overflow-hidden rounded-xl border-2 border-[#D4AF37]/70 bg-gradient-to-br from-[#D4AF37]/15 via-card to-primary/10 p-4 shadow-[0_0_0_1px_rgba(212,175,55,0.25),0_10px_30px_-12px_rgba(212,175,55,0.45)]"
               >
-                <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                <p className="flex items-center gap-2 text-[11px] font-semibold text-muted-foreground">
                   <Sparkles className="size-3.5" aria-hidden /> Hoy festejamos
                 </p>
                 <p className="mt-2 flex items-center gap-2 font-display text-xl font-bold">
@@ -100,7 +100,7 @@ export function BirthdayPanel({
                   </span>
                   <span
                     className={cn(
-                      "rounded-full border border-border px-2 py-0.5 text-[11px] font-semibold uppercase tracking-[0.1em]",
+                      "rounded-full border border-border px-2 py-0.5 text-[11px] font-semibold",
                       d <= 7 ? "bg-primary/10 text-primary" : "text-muted-foreground",
                     )}
                   >

@@ -130,7 +130,7 @@ function PerfilPage() {
   return (
     <div className="mx-auto max-w-2xl space-y-8">
       <header>
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+        <p className="text-xs font-semibold text-muted-foreground">
           Equipo y comunicación
         </p>
         <h1 className="mt-2 flex items-center gap-2 font-display text-3xl font-bold">

@@ -176,7 +176,7 @@ export function InstantSearch({ className }: { className?: string }) {
           )}
           {people.length > 0 && (
             <ul className="border-b border-border py-1">
-              <li className="px-4 pt-1 text-[0.65rem] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Personas</li>
+              <li className="px-4 pt-1 text-[0.65rem] font-semibold text-muted-foreground">Personas</li>
               {people.map((p) => (
                 <li key={p.id}>
                   <button
@@ -201,7 +201,7 @@ export function InstantSearch({ className }: { className?: string }) {
           )}
           {newsHits.length > 0 && (
             <ul className="border-b border-border py-1">
-              <li className="px-4 pt-1 text-[0.65rem] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Novedades</li>
+              <li className="px-4 pt-1 text-[0.65rem] font-semibold text-muted-foreground">Novedades</li>
               {newsHits.map((n) => (
                 <li key={n.id}>
                   <button
@@ -224,7 +224,7 @@ export function InstantSearch({ className }: { className?: string }) {
           )}
           {eventHits.length > 0 && (
             <ul className="border-b border-border py-1">
-              <li className="px-4 pt-1 text-[0.65rem] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Eventos</li>
+              <li className="px-4 pt-1 text-[0.65rem] font-semibold text-muted-foreground">Eventos</li>
               {eventHits.map((e) => (
                 <li key={e.id}>
                   <button
@@ -244,7 +244,7 @@ export function InstantSearch({ className }: { className?: string }) {
           )}
           {tools.length > 0 && (
             <ul className="border-b border-border py-1">
-              <li className="px-4 pt-1 text-[0.65rem] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Herramientas</li>
+              <li className="px-4 pt-1 text-[0.65rem] font-semibold text-muted-foreground">Herramientas</li>
               {tools.map((t) => (
                 <li key={t.name}>
                   <button

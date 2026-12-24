@@ -51,7 +51,7 @@ function Comunidad() {
   return (
     <div className="space-y-10">
       <section className="ink-panel rise-in p-7 md:p-9">
-        <p className="inline-flex items-center gap-2 rounded-full bg-ink-foreground/10 px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em]">
+        <p className="inline-flex items-center gap-2 rounded-full bg-ink-foreground/10 px-3 py-1 text-xs font-semibold">
           <Sparkles className="size-3.5" aria-hidden /> La comunidad del estudio
         </p>
         <h1 className="mt-4 font-display text-3xl md:text-4xl">Novedades, equipo y reconocimientos</h1>

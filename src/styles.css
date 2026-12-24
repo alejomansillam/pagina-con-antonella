@@ -62,17 +62,20 @@
 }
 
 /* ── Mansilla Garzón & Asoc. · identidad del estudio ──────────────
-   Misma línea que mansillayasoc.com.ar: azul marino profundo,
-   dorado suave como acento, fondo marfil, Cormorant Garamond + DM Sans.
+   Misma línea que mansillayasoc.com.ar: azul marino y dorado.
+   Cormorant Garamond (font-serif) solo para el título de cada página;
+   todo lo demás en DM Sans para que se lea bien en tablas y tarjetas.
    Colores funcionales para padrones N1/N2/N3. */
 
 @theme inline {
   --font-sans: "DM Sans", "Helvetica Neue", Arial, sans-serif;
-  --font-display: "Cormorant Garamond", "Iowan Old Style", Georgia, serif;
+  --font-display: var(--font-sans);
+  --font-serif: "Cormorant Garamond", "Iowan Old Style", Georgia, serif;
   --color-ink: var(--ink);
   --color-ink-foreground: var(--ink-foreground);
   --color-paper: var(--paper);
   --color-gold: var(--gold);
+  --color-gold-ink: var(--gold-ink);
   --color-gold-soft: var(--gold-soft);
   --color-highlight: var(--highlight);
   --color-highlight-foreground: var(--highlight-foreground);
@@ -85,31 +88,33 @@
 }
 
 :root {
-  --radius: 0.625rem;
+  --radius: 0.5rem;
   --gold: oklch(0.699 0.072 81.4);
+  /* Dorado oscuro: texto chico sobre fondo claro (contraste AA) */
+  --gold-ink: oklch(0.5 0.075 76);
   --gold-soft: oklch(0.796 0.071 83);
-  --background: oklch(0.975 0.008 86.8);
+  --background: oklch(0.972 0.005 256);
   --foreground: oklch(0.208 0.035 259.5);
-  --card: oklch(0.995 0.003 86.8);
+  --card: oklch(1 0 0);
   --card-foreground: oklch(0.208 0.035 259.5);
-  --popover: oklch(0.995 0.003 86.8);
+  --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.208 0.035 259.5);
   --primary: oklch(0.288 0.053 258.6);
   --primary-foreground: oklch(0.975 0.008 86.8);
-  --secondary: oklch(0.953 0.013 86.8);
+  --secondary: oklch(0.95 0.008 256);
   --secondary-foreground: oklch(0.288 0.053 258.6);
-  --muted: oklch(0.953 0.013 86.8);
-  --muted-foreground: oklch(0.5 0.025 260);
+  --muted: oklch(0.95 0.008 256);
+  --muted-foreground: oklch(0.48 0.028 258);
   --accent: oklch(0.335 0.069 261.4);
   --accent-foreground: oklch(0.975 0.008 86.8);
   --destructive: oklch(0.55 0.18 27);
   --destructive-foreground: oklch(0.98 0.003 86.8);
-  --border: oklch(0.905 0.014 86.8);
-  --input: oklch(0.89 0.016 86.8);
+  --border: oklch(0.905 0.011 256);
+  --input: oklch(0.86 0.015 256);
   --ring: oklch(0.699 0.072 81.4);
   --ink: oklch(0.243 0.044 259.6);
   --ink-foreground: oklch(0.975 0.008 86.8);
-  --paper: oklch(0.953 0.013 86.8);
+  --paper: oklch(0.965 0.006 256);
   --highlight: oklch(0.699 0.072 81.4);
   --highlight-foreground: oklch(0.208 0.035 259.5);
   --n1: oklch(0.93 0.05 22);
@@ -128,7 +133,9 @@
   --sidebar-ring: oklch(0.699 0.072 81.4);
 }
 
+
 .dark {
+  --gold-ink: oklch(0.796 0.071 83);
   --background: oklch(0.208 0.035 259.5);
   --foreground: oklch(0.95 0.01 86.8);
   --card: oklch(0.243 0.044 259.6);
@@ -170,8 +177,8 @@
 
   h1, h2, h3, .font-display {
     font-family: var(--font-display);
-    font-weight: 500;
-    letter-spacing: -0.005em;
+    font-weight: 600;
+    letter-spacing: -0.015em;
   }
 
   ::selection {
@@ -179,6 +186,13 @@
   }
 }
 
+
+/* Título de cada página, como en el sitio. Sin capa: gana sobre las clases de cada pantalla. */
+h1 {
+  font-family: var(--font-serif);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
 
 @utility prose-article {
   & h2 {
@@ -212,10 +226,9 @@
 /* ── Capa dinámica: gradientes, relieves y micro-animaciones ───────── */
 
 :root {
-  --gradient-ink: radial-gradient(120% 140% at 0% 0%, oklch(0.335 0.069 261.4) 0%, oklch(0.243 0.044 259.6) 45%, oklch(0.208 0.035 259.5) 100%);
-  --gradient-sheen: linear-gradient(115deg, oklch(0.796 0.071 83 / 0.14), transparent 45%);
-  --shadow-soft: 0 1px 2px oklch(0.208 0.035 259.5 / 0.05), 0 10px 28px -16px oklch(0.208 0.035 259.5 / 0.22);
-  --shadow-lift: 0 2px 4px oklch(0.208 0.035 259.5 / 0.06), 0 26px 50px -24px oklch(0.208 0.035 259.5 / 0.38);
+  --gradient-ink: linear-gradient(160deg, oklch(0.31 0.058 259), oklch(0.255 0.047 259.6));
+  --shadow-soft: 0 1px 2px oklch(0.208 0.035 259.5 / 0.05);
+  --shadow-lift: 0 1px 2px oklch(0.208 0.035 259.5 / 0.05), 0 8px 20px -12px oklch(0.208 0.035 259.5 / 0.25);
   --ease-out-soft: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -228,15 +241,14 @@
 @utility surface {
   background-color: var(--color-card);
   border: 1px solid var(--color-border);
-  border-radius: calc(var(--radius) + 6px);
+  border-radius: calc(var(--radius) + 4px);
   box-shadow: var(--shadow-soft);
-  transition: box-shadow 0.35s var(--ease-out-soft), transform 0.35s var(--ease-out-soft), border-color 0.35s var(--ease-out-soft);
+  transition: box-shadow 0.2s, border-color 0.2s;
 }
 
 @utility surface-lift {
   &:hover {
     box-shadow: var(--shadow-lift);
-    transform: translateY(-3px);
     border-color: color-mix(in oklab, var(--color-gold) 55%, var(--color-border));
   }
 }
@@ -247,13 +259,7 @@
   border-radius: calc(var(--radius) + 10px);
   position: relative;
   overflow: hidden;
-  &::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background-image: var(--gradient-sheen);
-    pointer-events: none;
-  }
+  & .eyebrow { color: var(--color-gold-soft); }
 }
 
 @utility glass-bar {
@@ -291,29 +297,13 @@
   & > *:nth-child(8) { animation-delay: 0.37s; }
 }
 
-/* Etiqueta tipo "eyebrow" como en el sitio: mayúsculas, espaciada, dorada. */
+/* Línea de contexto sobre un título. */
 @utility eyebrow {
   font-family: var(--font-sans);
-  font-size: 0.7rem;
+  font-size: 0.875rem;
   font-weight: 500;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  color: var(--color-gold);
-}
-
-/* Línea dorada fina que se dibuja al entrar. */
-@utility gold-rule {
-  display: block;
-  height: 1px;
-  width: 3rem;
-  background: var(--color-gold);
-  transform-origin: left;
-  animation: draw-line 0.9s var(--ease-out-soft) 0.15s both;
-}
-
-@keyframes draw-line {
-  from { transform: scaleX(0); }
-  to { transform: scaleX(1); }
+  color: var(--color-gold-ink);
+  .bg-ink & { color: var(--color-gold-soft); }
 }
 
 /* Subrayado dorado animado para enlaces. */
@@ -328,12 +318,12 @@
 
 /* Entrada suave de cada página. */
 @utility page-enter {
-  animation: page-enter 0.6s var(--ease-out-soft) both;
+  animation: page-enter 0.28s var(--ease-out-soft) both;
 }
 
 @keyframes page-enter {
-  from { opacity: 0; transform: translateY(14px); filter: blur(2px); }
-  to { opacity: 1; transform: none; filter: none; }
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
 }
 
 /* Zoom lento de fondo (foto del ingreso), como el hero del sitio. */
@@ -347,6 +337,5 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .rise-in, .stagger-children > *, .page-enter, .gold-rule, .ken-burns { animation: none !important; }
-  .surface-lift:hover { transform: none; }
+  .rise-in, .stagger-children > *, .page-enter, .ken-burns { animation: none !important; }
 }

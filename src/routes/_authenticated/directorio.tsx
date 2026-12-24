@@ -68,7 +68,7 @@ function DirectorioPage() {
     <div className="space-y-8">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+          <p className="text-xs font-semibold text-muted-foreground">
             Equipo y comunicación
           </p>
           <h1 className="mt-2 font-display text-3xl font-bold">Agenda del estudio</h1>
@@ -139,7 +139,7 @@ function ContactCard({ entry }: { entry: StaffEntry }) {
     <article className="rounded-xl border border-border bg-card p-4">
       <h3 className="font-display text-base font-bold leading-tight">{entry.full_name}</h3>
       {entry.role_title && (
-        <p className="mt-0.5 text-xs uppercase tracking-wide text-muted-foreground">
+        <p className="mt-0.5 text-xs text-muted-foreground">
           {entry.role_title}
         </p>
       )}

@@ -79,7 +79,7 @@ export function Encuestas({ verPasadas = false }: { verPasadas?: boolean }) {
     <div className="mt-4 overflow-hidden rounded-xl border border-border bg-gradient-to-br from-gold/[0.08] via-card to-card">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 px-4 py-3">
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-primary">Encuestas</p>
+          <p className="text-[11px] font-semibold text-primary">Encuestas</p>
           <p className="font-display text-lg leading-tight">Tu opinión cuenta</p>
         </div>
         {editor && !creando && (

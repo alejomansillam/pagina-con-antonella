@@ -75,7 +75,7 @@ function Browse() {
                 <p className="mt-2 max-w-3xl text-sm text-muted-foreground">{category.summary}</p>
 
                 <div className="mt-5 rounded-xl bg-paper p-4">
-                  <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  <p className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
                     <Target className="size-3.5" aria-hidden />
                     Objetivos de esta sección
                   </p>

@@ -125,7 +125,7 @@ export function GestionDelDia() {
     <div className="mt-4 overflow-hidden rounded-xl border border-border bg-gradient-to-br from-primary/[0.07] via-card to-card">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 px-4 py-3">
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-primary">Plan del día · Hoy en la gestión</p>
+          <p className="text-[11px] font-semibold text-primary">Plan del día · Hoy en la gestión</p>
           <p className="font-display text-lg leading-tight">{fechaTxt.charAt(0).toUpperCase() + fechaTxt.slice(1)}</p>
         </div>
         {editor && form === null && (
@@ -168,7 +168,7 @@ export function GestionDelDia() {
                 </span>
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px]">
-                    <span className={cn("font-semibold uppercase tracking-wide", t.tono)}>{t.label}</span>
+                    <span className={cn("font-semibold", t.tono)}>{t.label}</span>
                     <span className="text-muted-foreground">· {cartera}</span>
                     {i.hora && <span className="rounded-full bg-secondary px-2 py-px font-medium text-foreground">{hhmm(i.hora)} h</span>}
                   </div>
