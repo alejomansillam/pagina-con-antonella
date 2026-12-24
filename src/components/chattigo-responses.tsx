@@ -116,7 +116,7 @@ export function ChattigoResponses() {
       </div>
       <div className="flex flex-wrap gap-2">
         {camps.map((x) => (
-          <button key={x} onClick={() => setCamp(x)} className={`rounded-full border px-3 py-1 text-xs font-semibold uppercase tracking-[0.12em] ${camp === x ? "border-primary bg-primary text-primary-foreground" : "border-border bg-secondary/60 text-muted-foreground"}`}>{x}</button>
+          <button key={x} onClick={() => setCamp(x)} className={`rounded-full border px-3 py-1 text-xs font-semibold ${camp === x ? "border-primary bg-primary text-primary-foreground" : "border-border bg-secondary/60 text-muted-foreground"}`}>{x}</button>
         ))}
       </div>
       {list.length === 0 ? (
@@ -125,7 +125,7 @@ export function ChattigoResponses() {
         <div className="grid gap-4 md:grid-cols-2">
           {list.map((r) => (
             <article key={r.id} className="flex flex-col rounded-xl border border-border bg-card p-5">
-              <p className="text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-muted-foreground">{r.campaign}</p>
+              <p className="text-[0.68rem] font-semibold text-muted-foreground">{r.campaign}</p>
               <h2 className="mt-1 font-medium">{r.title}</h2>
               <p className="mt-2 flex-1 whitespace-pre-line text-sm text-muted-foreground">{r.body}</p>
               <div className="mt-4 flex gap-2">
