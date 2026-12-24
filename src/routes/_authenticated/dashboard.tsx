@@ -5,9 +5,6 @@ import {
   ExternalLink,
   PartyPopper,
   Clock,
-  Layers,
-  ShieldCheck,
-  Search,
   CalendarDays,
   TrendingUp,
   UserRound,
@@ -40,6 +37,7 @@ import { TuDia } from "@/components/tu-dia";
 import { miEquipoQuery } from "@/lib/tablero";
 import { BankAccounts } from "@/components/bank-accounts";
 import { OfficialLines } from "@/components/official-lines";
+import { ResenasInicio } from "@/components/resenas";
 import { KudosWall } from "@/components/kudos-wall";
 import { Gallery } from "@/components/gallery";
 import { Seccion } from "@/components/seccion";
@@ -65,12 +63,6 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
   }),
   component: Dashboard,
 });
-
-const QUICK = [
-  { to: "/padrones", label: "Padrones", icon: Layers },
-  { to: "/piso-deuda", label: "Piso de deuda", icon: ShieldCheck },
-  { to: "/informacion", label: "Centro de información", icon: Search },
-] as const;
 
 const IMPORTANT = [
   { to: "/plantillas", label: "Acuerdo oficial de pago y medios permitidos" },
@@ -115,76 +107,25 @@ function Dashboard() {
     !ficha || !ficha.first_name || !ficha.whatsapp || !ficha.birth_day || !ficha.birth_month;
 
   return (
-    <div className="space-y-10">
-      {fichaIncomplete && (
-        <Link
-          to="/perfil"
-          className="group flex items-center gap-4 rounded-2xl border-2 border-primary bg-primary/5 p-5 shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md"
-        >
-          <span className="grid size-12 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground">
-            <UserRound className="size-6" aria-hidden />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block font-display text-lg leading-snug">
-              Primero: completá tu ficha personal
-            </span>
-            <span className="mt-0.5 block text-sm text-muted-foreground">
-              Nombre, WhatsApp, cumpleaños y usuario de GM. Toma 1 minuto y tus datos ya quedan
-              cargados para todo el equipo.
-            </span>
-          </span>
-          <ArrowRight
-            className="size-5 shrink-0 text-primary transition-transform group-hover:translate-x-1"
-            aria-hidden
-          />
-        </Link>
-      )}
-      <section className="ink-panel relative p-7 shadow-lg md:p-10">
-        <img
-          src="/brand/logo-mg-blanco.png"
-          alt=""
-          aria-hidden
-          className="pointer-events-none absolute -right-6 top-1/2 hidden h-44 -translate-y-1/2 opacity-[0.035] mix-blend-screen md:block"
-        />
-        <p className="eyebrow relative">
+    <div className="space-y-8">
+      <section className="relative">
+        <p className="eyebrow first-letter:uppercase">
           {new Date().toLocaleDateString("es-AR", {
             weekday: "long",
             day: "numeric",
             month: "long",
           })}
         </p>
-        <span className="gold-rule relative mt-3" aria-hidden />
-        <h1 className="relative mt-4 font-display text-4xl leading-tight md:text-5xl">
+        <h1 className="mt-1 text-5xl leading-tight">
           {greeting()}
-          {firstName ? `, ${firstName}` : ""} 👋
+          {firstName ? `, ${firstName}` : ""}
         </h1>
         <TuDia />
         <BotonSaludo />
         <VueloNavidad />
-        {required.length > 0 && (
-          <p className="relative mt-4 inline-flex items-center gap-2 rounded-full border border-gold/40 bg-gold/10 px-3 py-1 text-xs font-medium text-gold-soft">
-            {complete
-              ? "🎉 Completaste todas tus lecturas obligatorias"
-              : `📚 Llevás ${done} de ${required.length} lecturas obligatorias`}
-          </p>
-        )}
-        <div className="relative mt-5 flex flex-wrap gap-2">
-          {QUICK.map((q) => (
-            <Link
-              key={q.to}
-              to={q.to}
-              className="inline-flex items-center gap-2 rounded-full border border-ink-foreground/20 bg-ink-foreground/[0.06] px-4 py-2 text-sm font-medium transition-all duration-300 hover:-translate-y-0.5 hover:border-gold/60 hover:bg-gold/15 hover:text-gold-soft"
-            >
-              <q.icon className="size-4" aria-hidden />
-              {q.label}
-            </Link>
-          ))}
-        </div>
       </section>
 
       <SaludosRecibidos />
-
-      <ComoVamos compact defaultCartera={miEquipo?.cartera} />
 
       <div className="grid gap-6 lg:grid-cols-[13fr_7fr]">
         <AnnouncementsBoard />
@@ -204,8 +145,35 @@ function Dashboard() {
               Ver calendario <ArrowRight className="size-4" aria-hidden />
             </Link>
           </section>
+          <ResenasInicio />
         </div>
       </div>
+
+      {fichaIncomplete && (
+        <Link
+          to="/perfil"
+          className="group flex items-center gap-4 rounded-xl border border-gold bg-gold/10 p-4 transition-colors hover:bg-gold/15"
+        >
+          <span className="grid size-12 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground">
+            <UserRound className="size-6" aria-hidden />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block font-display text-lg leading-snug">
+              Primero: completá tu ficha personal
+            </span>
+            <span className="mt-0.5 block text-sm text-muted-foreground">
+              Nombre, WhatsApp, cumpleaños y usuario de GM. Toma 1 minuto y tus datos ya quedan
+              cargados para todo el equipo.
+            </span>
+          </span>
+          <ArrowRight
+            className="size-5 shrink-0 text-primary transition-transform group-hover:translate-x-1"
+            aria-hidden
+          />
+        </Link>
+      )}
+
+      <ComoVamos compact defaultCartera={miEquipo?.cartera} />
 
       <Seccion
         id="equipo"
@@ -355,7 +323,7 @@ function Dashboard() {
         </section>
 
         <section className="surface p-5">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+          <p className="text-[11px] font-semibold text-muted-foreground">
             Sistema de escritorio Windows
           </p>
           <p className="mt-1 text-sm">

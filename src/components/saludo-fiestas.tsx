@@ -277,11 +277,10 @@ export function SaludoFiestas() {
         <div className="ink-panel relative rounded-2xl px-14 pb-9 pt-14 text-center">
           <ElementosFlotantes fiesta={actual.fiesta} />
           <p className="eyebrow relative">{t.eyebrow(anio)}</p>
-          <span className="gold-rule relative mx-auto mt-3" aria-hidden />
           <p className="relative mt-5 text-5xl" aria-hidden>
             {actual.fiesta === "navidad" ? "🎄" : "🥂"}
           </p>
-          <DialogTitle className="relative mx-auto mt-5 max-w-sm text-balance font-display text-3xl leading-snug md:text-[2.1rem]">{t.titulo}</DialogTitle>
+          <DialogTitle className="relative mx-auto mt-5 max-w-sm text-balance font-serif text-3xl leading-snug md:text-[2.1rem]">{t.titulo}</DialogTitle>
           <DialogDescription className="relative mx-auto mt-5 max-w-sm text-balance text-base leading-relaxed text-ink-foreground/85">
             {t.mensaje}
           </DialogDescription>
@@ -312,7 +311,7 @@ export function BotonSaludo() {
     <button
       type="button"
       onClick={() => window.dispatchEvent(new Event(EVENTO))}
-      className="relative mt-3 inline-flex items-center gap-1 text-[11px] text-ink-foreground/45 transition-colors hover:text-gold-soft"
+      className="relative mt-3 inline-flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground"
     >
       <span aria-hidden>{f.fiesta === "navidad" ? "🎄" : "🥂"}</span> {TEXTO[f.fiesta].boton}
     </button>
