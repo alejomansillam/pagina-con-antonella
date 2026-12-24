@@ -907,3 +907,27 @@ BEGIN
 END $$;
 REVOKE ALL ON FUNCTION public.renombrar_equipo(text, text, text) FROM public, anon;
 GRANT EXECUTE ON FUNCTION public.renombrar_equipo(text, text, text) TO authenticated;
+
+-- ---------------------------------------------------------------------
+-- 19. Manuales · Capturas de los manuales de sistemas (bucket privado «manuales»)
+-- ---------------------------------------------------------------------
+INSERT INTO storage.buckets (id, name, public)
+VALUES ('manuales', 'manuales', false)
+ON CONFLICT (id) DO NOTHING;
+
+DROP POLICY IF EXISTS "manuales: leer equipo" ON storage.objects;
+CREATE POLICY "manuales: leer equipo" ON storage.objects FOR SELECT TO authenticated
+  USING (bucket_id = 'manuales' AND public.is_firm_member());
+
+DROP POLICY IF EXISTS "manuales: subir admin/senior" ON storage.objects;
+CREATE POLICY "manuales: subir admin/senior" ON storage.objects FOR INSERT TO authenticated
+  WITH CHECK (bucket_id = 'manuales' AND public.can_edit(auth.uid()));
+
+DROP POLICY IF EXISTS "manuales: reemplazar admin/senior" ON storage.objects;
+CREATE POLICY "manuales: reemplazar admin/senior" ON storage.objects FOR UPDATE TO authenticated
+  USING (bucket_id = 'manuales' AND public.can_edit(auth.uid()))
+  WITH CHECK (bucket_id = 'manuales' AND public.can_edit(auth.uid()));
+
+DROP POLICY IF EXISTS "manuales: borrar admin/senior" ON storage.objects;
+CREATE POLICY "manuales: borrar admin/senior" ON storage.objects FOR DELETE TO authenticated
+  USING (bucket_id = 'manuales' AND public.can_edit(auth.uid()));
