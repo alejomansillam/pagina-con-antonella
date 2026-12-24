@@ -303,6 +303,7 @@ h1 {
   font-size: 0.875rem;
   font-weight: 500;
   color: var(--color-gold-ink);
+  .bg-ink & { color: var(--color-gold-soft); }
 }
 
 /* Subrayado dorado animado para enlaces. */

@@ -195,7 +195,7 @@ function Padrones() {
             ];
             return (
               <div key={a.id} className="rounded-xl border-2 border-primary/30 bg-card p-5">
-                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">Ficha de la cuenta (último tablero cargado)</p>
+                <p className="text-xs font-semibold text-muted-foreground">Ficha de la cuenta (último tablero cargado)</p>
                 <p className="mt-1 font-semibold">{a.nombre ?? "Sin nombre"} · DNI {a.dni}</p>
                 <dl className="mt-3 grid gap-x-6 gap-y-1.5 text-sm sm:grid-cols-2">
                   {rows.map(([k, v]) => (
@@ -207,7 +207,7 @@ function Padrones() {
                 </dl>
                 {a.pendiente_imputacion && <p className="mt-3 text-sm font-semibold text-primary">Tiene un pago pendiente de imputación.</p>}
                 <div className="mt-4 rounded-lg border border-border bg-secondary/30 p-4">
-                  <p className="mb-3 text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">Piso de deuda · uso interno</p>
+                  <p className="mb-3 text-xs font-semibold text-muted-foreground">Piso de deuda · uso interno</p>
                   <PisoDeudaCalc compact initialAbogado={normalizeAbogado(a.abogado)} />
                 </div>
               </div>
@@ -217,7 +217,7 @@ function Padrones() {
       )}
 
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Cartera / Abogado</span>
+        <span className="text-[11px] font-semibold text-muted-foreground">Cartera / Abogado</span>
         {(["Todas", ...CARTERAS] as const).map((c) => (
           <button key={c} onClick={() => setCf(c)} className={cn("rounded-full border px-4 py-1.5 text-sm", cf === c ? "border-primary bg-primary font-semibold text-primary-foreground" : "border-border bg-card hover:bg-secondary")}>{c}</button>
         ))}

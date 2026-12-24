@@ -61,7 +61,7 @@ export function OnboardingPath({ className }: { className?: string }) {
       <div className="surface p-6">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+            <p className="text-[11px] font-semibold text-muted-foreground">
               Primera semana
             </p>
             <h2 className="mt-1 flex items-center gap-2 font-display text-2xl">
@@ -126,25 +126,25 @@ export function OnboardingPath({ className }: { className?: string }) {
           <p className="mt-1 text-sm text-muted-foreground">{PRACTICE_CASE.nota}</p>
           <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">
             <div className="rounded-lg border border-border bg-paper p-3">
-              <dt className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+              <dt className="text-[11px] font-semibold text-muted-foreground">
                 DNI de prueba
               </dt>
               <dd className="mt-1 font-display text-lg font-bold">{PRACTICE_CASE.dni}</dd>
             </div>
             <div className="rounded-lg border border-border bg-paper p-3">
-              <dt className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+              <dt className="text-[11px] font-semibold text-muted-foreground">
                 Instancia
               </dt>
               <dd className="mt-1 font-display text-lg font-bold">{PRACTICE_CASE.instancia}</dd>
             </div>
             <div className="rounded-lg border border-border bg-paper p-3">
-              <dt className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+              <dt className="text-[11px] font-semibold text-muted-foreground">
                 Titular
               </dt>
               <dd className="mt-1 font-medium">{PRACTICE_CASE.titular}</dd>
             </div>
             <div className="rounded-lg border border-border bg-paper p-3">
-              <dt className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+              <dt className="text-[11px] font-semibold text-muted-foreground">
                 Saldo simulado
               </dt>
               <dd className="mt-1 font-medium">{PRACTICE_CASE.saldo}</dd>
@@ -169,7 +169,7 @@ export function OnboardingPath({ className }: { className?: string }) {
                   <span className="font-medium">{b.name}</span>
                   <span className="block text-xs text-muted-foreground">{b.role}</span>
                 </span>
-                <span className="shrink-0 rounded-full border border-border px-2 py-0.5 text-[11px] font-semibold uppercase tracking-[0.1em] text-muted-foreground">
+                <span className="shrink-0 rounded-full border border-border px-2 py-0.5 text-[11px] font-semibold text-muted-foreground">
                   {b.team}
                 </span>
               </li>
