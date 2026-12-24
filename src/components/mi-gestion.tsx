@@ -350,12 +350,12 @@ function PendTable({ rows }: { rows: Pend[] }) {
 function Block({ t, items }: { t: string; items: [string, string | null | undefined][] }) {
   return (
     <div className="rounded-lg border p-3">
-      <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">{t}</p>
+      <p className="mb-2 text-[11px] font-semibold text-muted-foreground">{t}</p>
       <dl className="grid grid-cols-2 gap-x-3 gap-y-1">{items.map(([k, v]) => <div key={k} className="contents"><dt className="text-muted-foreground">{k}</dt><dd className="break-words">{v ?? "—"}</dd></div>)}</dl>
     </div>
   );
 }
-function H({ children }: { children: string }) { return <h2 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">{children}</h2>; }
+function H({ children }: { children: string }) { return <h2 className="text-[11px] font-semibold text-muted-foreground">{children}</h2>; }
 function Kpi({ label, value }: { label: string; value: string }) {
-  return <div className="rounded-xl border bg-card p-4"><p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">{label}</p><p className="mt-2 text-2xl font-semibold tabular-nums">{value}</p></div>;
+  return <div className="rounded-xl border bg-card p-4"><p className="text-[11px] font-semibold text-muted-foreground">{label}</p><p className="mt-2 text-2xl font-semibold tabular-nums">{value}</p></div>;
 }
