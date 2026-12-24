@@ -931,3 +931,29 @@ CREATE POLICY "manuales: reemplazar admin/senior" ON storage.objects FOR UPDATE 
 DROP POLICY IF EXISTS "manuales: borrar admin/senior" ON storage.objects;
 CREATE POLICY "manuales: borrar admin/senior" ON storage.objects FOR DELETE TO authenticated
   USING (bucket_id = 'manuales' AND public.can_edit(auth.uid()));
+
+-- ---------------------------------------------------------------------
+-- 20. Reseñas de Google (las ve todo el equipo; las cargan admin/senior)
+-- ---------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS public.resenas_google (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  autor text NOT NULL CHECK (btrim(autor) <> ''),
+  estrellas smallint NOT NULL CHECK (estrellas BETWEEN 1 AND 5),
+  texto text NOT NULL DEFAULT '',
+  fecha date NOT NULL DEFAULT current_date,
+  mencion text,                       -- integrante del equipo que nombra la reseña (opcional)
+  creado_por uuid DEFAULT auth.uid() REFERENCES auth.users(id) ON DELETE SET NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.resenas_google TO authenticated;
+GRANT ALL ON public.resenas_google TO service_role;
+ALTER TABLE public.resenas_google ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS resenas_leer ON public.resenas_google;
+CREATE POLICY resenas_leer ON public.resenas_google FOR SELECT TO authenticated
+  USING (public.is_firm_member());
+
+DROP POLICY IF EXISTS resenas_editar ON public.resenas_google;
+CREATE POLICY resenas_editar ON public.resenas_google FOR ALL TO authenticated
+  USING (public.can_edit(auth.uid())) WITH CHECK (public.can_edit(auth.uid()));
