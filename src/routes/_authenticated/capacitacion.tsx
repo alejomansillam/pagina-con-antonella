@@ -141,7 +141,6 @@ function Capacitacion() {
     <div className="space-y-10">
       <header className="ink-panel relative overflow-hidden p-7 md:p-10">
         <p className="eyebrow">Capacitación · Guía operativa</p>
-        <span className="gold-rule mt-3" aria-hidden />
         <h1 className="mt-4 flex items-center gap-3 font-display text-3xl md:text-4xl">
           <GraduationCap className="size-8 text-gold" aria-hidden /> Cómo gestionamos la cartera Naranja X
         </h1>
@@ -298,7 +297,7 @@ function Capacitacion() {
           <div className="mt-4 overflow-x-auto">
             <table className="w-full min-w-[34rem] text-sm">
               <thead>
-                <tr className="border-b border-border text-left text-xs uppercase tracking-wide text-muted-foreground">
+                <tr className="border-b border-border text-left text-xs text-muted-foreground">
                   <th className="py-2 pr-3 font-medium">Dato</th>
                   <th className="py-2 pr-3 font-medium">Abogados Naranja X</th>
                   <th className="py-2 pr-3 font-medium">GM · Económicos</th>

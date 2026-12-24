@@ -50,7 +50,6 @@ function Documentos() {
     <div className="space-y-8">
       <header>
         <p className="eyebrow">Documentos oficiales</p>
-        <span className="gold-rule mt-3" aria-hidden />
         <h1 className="mt-4 font-display text-4xl">Documentos</h1>
         <p className="mt-2 max-w-2xl text-muted-foreground">
           Libre de deuda, constancia de deuda y discriminación con los formatos oficiales. Buscá por DNI y los datos se completan solos.
@@ -209,7 +208,7 @@ function LibreDeuda() {
 function Field({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <dt className="text-xs uppercase tracking-wide text-muted-foreground">{label}</dt>
+      <dt className="text-xs text-muted-foreground">{label}</dt>
       <dd className="mt-0.5 font-medium">{value}</dd>
     </div>
   );
@@ -447,7 +446,7 @@ function DiscriminacionTab() {
               <Linea label="Honorarios" value={r.honorarios} />
             </div>
             <div className="flex items-center justify-between rounded-xl bg-primary px-5 py-4 text-primary-foreground">
-              <span className="text-sm uppercase tracking-wide">Total</span>
+              <span className="text-sm">Total</span>
               <span className="font-display text-2xl">{fmtPesos(r.total)}</span>
             </div>
             <p className={cn("rounded-lg px-4 py-2 text-sm font-medium", r.diff < 0.01 ? "bg-n3 text-n3-foreground" : "bg-destructive/10 text-destructive")}>
@@ -488,7 +487,7 @@ function MontoLibre({ id, label, value, onChange, n, placeholder }: { id: string
 function Linea({ label, value }: { label: string; value: number }) {
   return (
     <div className="flex items-center justify-between px-5 py-3">
-      <span className="text-sm uppercase tracking-wide text-muted-foreground">{label}</span>
+      <span className="text-sm text-muted-foreground">{label}</span>
       <span className="font-semibold tabular-nums">{fmtPesos(value)}</span>
     </div>
   );
