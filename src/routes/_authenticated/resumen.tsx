@@ -161,7 +161,7 @@ function Resumen() {
     <div className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:py-10">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Tablero del estudio</p>
+          <p className="text-[11px] font-semibold text-muted-foreground">Tablero del estudio</p>
           <h1 className="font-serif text-3xl sm:text-4xl">Resumen de Gestión</h1>
           {view?.updated && (
             <p
@@ -217,7 +217,7 @@ function Resumen() {
                   <div className="grid gap-2 sm:grid-cols-3">
                     {items.map(({ n, row }) => (
                       <div key={n} className="rounded-lg border bg-card p-3">
-                        <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">{c} · {n}</p>
+                        <p className="text-[11px] font-semibold text-muted-foreground">{c} · {n}</p>
                         {row && row.posicion != null && row.posicion !== "" ? (
                           <>
                             <p className="mt-1 font-semibold">Posición {fmtInt(num(row.posicion))} de {fmtInt(num(row.total_estudios))}</p>
@@ -294,13 +294,13 @@ function Resumen() {
 }
 
 function H({ children }: { children: string }) {
-  return <h2 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">{children}</h2>;
+  return <h2 className="text-[11px] font-semibold text-muted-foreground">{children}</h2>;
 }
 
 function Kpi({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-xl border bg-card p-4">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">{label}</p>
+      <p className="text-[11px] font-semibold text-muted-foreground">{label}</p>
       <p className="mt-2 text-2xl font-semibold tabular-nums sm:text-3xl">{value}</p>
     </div>
   );
@@ -308,7 +308,7 @@ function Kpi({ label, value }: { label: string; value: string }) {
 
 function Select({ label, value, onChange, options }: { label: string; value: string; onChange: (v: string) => void; options: string[] }) {
   return (
-    <label className="flex flex-col gap-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+    <label className="flex flex-col gap-1 text-[11px] font-semibold text-muted-foreground">
       {label}
       <select value={value} onChange={(e) => onChange(e.target.value)} className="h-10 rounded-md border bg-background px-3 text-sm font-normal normal-case tracking-normal text-foreground">
         {options.map((o) => (
@@ -322,7 +322,7 @@ function Select({ label, value, onChange, options }: { label: string; value: str
 function Pills({ label, value, onChange, options, hints }: { label: string; value: string; onChange: (v: string) => void; options: string[]; hints?: Record<string, string> }) {
   return (
     <div>
-      <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">{label}</p>
+      <p className="mb-1.5 text-[11px] font-semibold text-muted-foreground">{label}</p>
       <div className="flex flex-wrap gap-2">
         {options.map((o) => (
           <button

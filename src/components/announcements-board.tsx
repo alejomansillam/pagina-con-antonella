@@ -259,6 +259,12 @@ export function AnnouncementsBoard() {
           </div>
         </div>
       )}
+      <ul className="mt-4 space-y-3">
+        {activos.length === 0 && (
+          <li className="text-sm text-muted-foreground">No hay avisos vigentes por ahora.</li>
+        )}
+        {activos.map(aviso)}
+      </ul>
       <GestionDelDia />
       <Encuestas verPasadas={verPasados} />
       <div className="mt-4">
@@ -283,15 +289,9 @@ export function AnnouncementsBoard() {
           </button>
         </div>
       )}
-      <ul className="mt-3 space-y-3">
-        {activos.length === 0 && (
-          <li className="text-sm text-muted-foreground">No hay avisos vigentes por ahora.</li>
-        )}
-        {activos.map(aviso)}
-      </ul>
       {verPasados && pasados.length > 0 && (
         <div className="mt-5 rounded-xl border border-dashed border-border p-3">
-          <p className="mb-3 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+          <p className="mb-3 flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
             <History className="size-3.5" aria-hidden /> Eventos pasados · se conservan como
             historial
           </p>
