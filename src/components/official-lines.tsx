@@ -50,7 +50,7 @@ export function OfficialLines() {
 
   const group = (kind: Line["kind"]) => (
     <div className="rounded-xl border border-border bg-card p-4">
-      <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+      <p className="flex items-center gap-2 text-[11px] font-semibold text-muted-foreground">
         {kind === "wa" ? <MessageCircle className="size-4" aria-hidden /> : <Phone className="size-4" aria-hidden />}
         {kind === "wa" ? "Líneas de WhatsApp" : "Teléfonos fijos"}
       </p>

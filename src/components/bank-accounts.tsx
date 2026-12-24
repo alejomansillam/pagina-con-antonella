@@ -95,7 +95,7 @@ export function BankAccounts() {
               {a.cbu && (
                 <div className="flex items-center justify-between gap-2">
                   <div className="min-w-0">
-                    <dt className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">CBU</dt>
+                    <dt className="text-[11px] font-semibold text-muted-foreground">CBU</dt>
                     <dd className="break-all font-mono">{a.cbu}</dd>
                   </div>
                   <Button size="sm" variant="secondary" onClick={() => copy(a.cbu!, "CBU")}>
@@ -106,7 +106,7 @@ export function BankAccounts() {
               {a.alias && (
                 <div className="flex items-center justify-between gap-2">
                   <div className="min-w-0">
-                    <dt className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">Alias</dt>
+                    <dt className="text-[11px] font-semibold text-muted-foreground">Alias</dt>
                     <dd className="font-mono">{a.alias}</dd>
                   </div>
                   <Button size="sm" variant="secondary" onClick={() => copy(a.alias!, "Alias")}>

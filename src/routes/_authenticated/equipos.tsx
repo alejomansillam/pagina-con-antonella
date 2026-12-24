@@ -40,7 +40,7 @@ function Equipos() {
   return (
     <div className="space-y-6">
       <header>
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">Equipo</p>
+        <p className="text-xs font-semibold text-muted-foreground">Equipo</p>
         <h1 className="mt-1 font-display text-3xl">Equipos de gestión</h1>
         <p className="mt-2 text-muted-foreground">
           Cada senior conduce su equipo. {editor ? "Podés editar la conformación de cada equipo." : "Solo Seniors y Supervisión pueden editar."}
@@ -77,7 +77,7 @@ function TeamCard({ team, editor }: { team: Team; editor: boolean }) {
     <article className="surface surface-lift p-5">
       <div className="flex items-start justify-between gap-2">
         <div>
-          <p className="text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+          <p className="text-[0.68rem] font-semibold text-muted-foreground">
             <Users className="mr-1 inline size-3.5" aria-hidden /> {team.members.length} integrantes
           </p>
           <h2 className="mt-1 font-display text-xl">{team.name}</h2>
