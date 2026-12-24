@@ -172,7 +172,7 @@ function Anillo({
         <span className="font-display text-2xl font-bold leading-none tabular-nums">
           {avance == null ? "—" : `${Math.round(label)}%`}
         </span>
-        <span className="mt-0.5 text-[10px] uppercase tracking-wide text-muted-foreground">
+        <span className="mt-0.5 text-[10px] text-muted-foreground">
           de la meta
         </span>
       </div>
@@ -264,11 +264,11 @@ function Tarjeta({
             </p>
           ) : (
             <>
-              <p className="text-xs uppercase tracking-wide text-muted-foreground">Faltan</p>
+              <p className="text-xs text-muted-foreground">Faltan</p>
               <p
                 className={cn(
                   "whitespace-nowrap font-display font-bold leading-tight tabular-nums",
-                  i.unidad === "$" ? "text-2xl" : "text-3xl",
+                  i.unidad === "$" ? "text-xl" : "text-3xl",
                 )}
               >
                 {i.unidad === "$" ? pesosCorto(falta) : num(Math.round(falta))}
