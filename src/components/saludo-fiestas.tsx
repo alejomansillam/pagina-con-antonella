@@ -21,11 +21,41 @@ const claveCerrado = (f: Fiesta, hoy: string) => `mg-saludo-cerrado-${f}-${hoy}`
 const hoyCba = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Argentina/Cordoba" }).format(new Date());
 
 /** Qué saludo corresponde a una fecha (AAAA-MM-DD) y si es día de foco. */
-export function fiestaDe(fecha: string): { fiesta: Fiesta; foco: boolean } | null {
+export function fiestaDe(fecha: string): { fiesta: Fiesta; foco: boolean; md: string } | null {
   const md = fecha.slice(5);
-  if (md >= "12-23" && md <= "12-26") return { fiesta: "navidad", foco: md === "12-24" || md === "12-25" };
-  if (md >= "12-29" || md <= "01-02") return { fiesta: "anonuevo", foco: md === "12-30" || md === "12-31" || md === "01-01" };
+  if (md >= "12-23" && md <= "12-26") return { fiesta: "navidad", foco: md === "12-24" || md === "12-25", md };
+  if (md >= "12-29" || md <= "01-02") return { fiesta: "anonuevo", foco: md === "12-30" || md === "12-31" || md === "01-01", md };
   return null;
+}
+
+/** El 31 de diciembre es el gran día: más fuegos, estrella fugaz por todo el Inicio y cuenta regresiva. */
+const esFinDeAnio = (md?: string) => md === "12-31";
+
+/** Encabezado y título de Año Nuevo según el día. */
+function textosAnoNuevo(md: string | undefined, anio: number) {
+  if (md === "12-31") return { eyebrow: `31 de diciembre · Último día de ${anio - 1}`, titulo: "¡Feliz Año Nuevo, equipo!" };
+  if (md === "01-01") return { eyebrow: `1.º de enero de ${anio}`, titulo: `¡Bienvenido ${anio}!` };
+  return { eyebrow: `Año Nuevo ${anio}`, titulo: "¡Feliz Año Nuevo, equipo!" };
+}
+
+/** Cuenta regresiva hasta la medianoche del 31 (hora de Córdoba). */
+function CuentaRegresiva({ anio }: { anio: number }) {
+  const meta = new Date(`${anio}-01-01T00:00:00-03:00`).getTime();
+  const [ahora, setAhora] = useState(() => Date.now());
+  useEffect(() => {
+    const t = window.setInterval(() => setAhora(Date.now()), 30_000);
+    return () => window.clearInterval(t);
+  }, []);
+  const ms = meta - ahora;
+  if (ms <= 0) return null;
+  const h = Math.floor(ms / 3_600_000);
+  const m = Math.floor((ms % 3_600_000) / 60_000);
+  return (
+    <p className="relative mx-auto mt-5 inline-flex items-center gap-2 rounded-full border border-gold/40 bg-gold/10 px-4 py-1.5 text-sm font-medium text-gold-soft">
+      <span aria-hidden>⏳</span> Faltan {h > 0 ? `${h} h ` : ""}
+      {m} min para {anio}
+    </p>
+  );
 }
 
 const TEXTO: Record<Fiesta, { eyebrow: (y: number) => string; titulo: string; mensaje: string; emojis: string[]; colores: string[]; boton: string }> = {
@@ -40,9 +70,9 @@ const TEXTO: Record<Fiesta, { eyebrow: (y: number) => string; titulo: string; me
   },
   anonuevo: {
     eyebrow: (y) => `Año Nuevo ${y}`,
-    titulo: "¡Feliz Año Nuevo para todo el equipo!",
+    titulo: "¡Feliz Año Nuevo, equipo!",
     mensaje:
-      "Que el año que empieza nos encuentre con salud, alegría, nuevos logros y el mismo buen equipo de siempre.",
+      "Cerramos un año de trabajo compartido, de desafíos que sacamos adelante juntos y de mucho compañerismo. Gracias a cada uno por el esfuerzo y la buena energía de todos los días. Que el año que empieza nos encuentre con salud, alegría, nuevos proyectos y el mismo gran equipo de siempre. ¡Brindamos por ustedes!",
     emojis: ["🥂", "🎆", "🍾", "✨", "🎇", "🎉"],
     colores: ["#D4AF37", "#F5E6A8", "#C0C0C0", "#2B3E5C", "#FFFFFF"],
     boton: "Ver saludo de Año Nuevo",
@@ -71,7 +101,7 @@ const guardar = (k: string) => {
 };
 
 /** Confeti liviano con los colores de la fiesta. En Año Nuevo, además, unos «fuegos» desde abajo. */
-async function festejo(fiesta: Fiesta, foco: boolean) {
+async function festejo(fiesta: Fiesta, foco: boolean, gran = false) {
   if (sinMovimiento()) return;
   const confetti = (await import("canvas-confetti")).default;
   const base = { colors: TEXTO[fiesta].colores, disableForReducedMotion: true, zIndex: 60 };
@@ -83,6 +113,23 @@ async function festejo(fiesta: Fiesta, foco: boolean) {
       if (Date.now() < fin) requestAnimationFrame(caer);
     };
     caer();
+  } else if (gran) {
+    // 31 de diciembre: show de fuegos con cañones a los costados y lluvia dorada
+    for (let i = 0; i < 10; i++) {
+      window.setTimeout(() => {
+        confetti({ ...base, particleCount: 90, spread: 360, startVelocity: 32, ticks: 110, gravity: 0.6, scalar: 1, origin: { x: 0.1 + Math.random() * 0.8, y: 0.15 + Math.random() * 0.35 } });
+      }, i * 380);
+    }
+    const fin = Date.now() + 3200;
+    const canones = () => {
+      confetti({ ...base, particleCount: 4, angle: 60, spread: 55, startVelocity: 55, origin: { x: 0, y: 0.8 } });
+      confetti({ ...base, particleCount: 4, angle: 120, spread: 55, startVelocity: 55, origin: { x: 1, y: 0.8 } });
+      if (Date.now() < fin) requestAnimationFrame(canones);
+    };
+    canones();
+    window.setTimeout(() => {
+      confetti({ ...base, colors: ["#D4AF37", "#F5E6A8", "#FFF4C2"], particleCount: 160, spread: 160, startVelocity: 10, gravity: 0.35, ticks: 320, scalar: 0.8, origin: { x: 0.5, y: -0.1 } });
+    }, 3800);
   } else {
     const fuegos = foco ? 5 : 3;
     for (let i = 0; i < fuegos; i++) {
@@ -156,6 +203,59 @@ export function VueloNavidad() {
   return null;
 }
 
+/** Estrella fugaz grande cruzando todo el Inicio en diagonal, con estela dorada (capa sin bloquear clics). */
+export function estrellaFugazPantalla(veces = 3) {
+  if (typeof window === "undefined" || sinMovimiento()) return;
+  if (!document.getElementById("mg-fugaz-estilo")) {
+    const st = document.createElement("style");
+    st.id = "mg-fugaz-estilo";
+    st.textContent = `
+@keyframes mg-fugaz-p { 0% { transform: translate3d(-15vw, -10vh, 0); opacity: 0; } 8% { opacity: 1; } 85% { opacity: 1; }
+  100% { transform: translate3d(110vw, 55vh, 0); opacity: 0; } }
+.mg-fugaz-p { position: absolute; top: 4vh; left: 0; font-size: 46px; animation: mg-fugaz-p 2.6s ease-in forwards;
+  filter: drop-shadow(0 0 10px rgba(212,175,55,.9)); }
+.mg-fugaz-p::before { content: ""; position: absolute; right: 75%; top: 50%; width: 220px; height: 4px; border-radius: 4px;
+  transform: rotate(26deg); transform-origin: right center;
+  background: linear-gradient(90deg, rgba(212,175,55,0), rgba(245,230,168,.95)); box-shadow: 0 0 14px rgba(212,175,55,.9); }`;
+    document.head.appendChild(st);
+  }
+  const capa = document.createElement("div");
+  capa.setAttribute("aria-hidden", "true");
+  capa.style.cssText = "position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:9997;";
+  document.body.appendChild(capa);
+  for (let i = 0; i < veces; i++) {
+    window.setTimeout(() => {
+      const e = document.createElement("span");
+      e.className = "mg-fugaz-p";
+      e.textContent = "🌠";
+      e.style.top = `${2 + i * 9}vh`;
+      capa.appendChild(e);
+    }, i * 1400);
+  }
+  window.setTimeout(() => capa.remove(), veces * 1400 + 3000);
+}
+
+/** Va en el Inicio: el 31 de diciembre, estrellas fugaces y fuegos sobre todo el Inicio, una vez por día. */
+export function ShowFinDeAnio() {
+  useEffect(() => {
+    const hoy = hoyCba();
+    if (!esFinDeAnio(fiestaDe(hoy)?.md)) return;
+    if (new URLSearchParams(window.location.search).get("saludo")) return;
+    let cancelado = false;
+    void supabase.auth.getSession().then(({ data }) => {
+      if (cancelado) return;
+      const clave = `mg-show-31-${hoy}-${data.session?.user.id ?? "anon"}`;
+      if (leer(clave)) return;
+      guardar(clave);
+      window.setTimeout(() => estrellaFugazPantalla(3), 1200);
+    });
+    return () => {
+      cancelado = true;
+    };
+  }, []);
+  return null;
+}
+
 function ElementosFlotantes({ fiesta }: { fiesta: Fiesta }) {
   const emojis = TEXTO[fiesta].emojis;
   return (
@@ -210,7 +310,7 @@ function ElementosFlotantes({ fiesta }: { fiesta: Fiesta }) {
 export function SaludoFiestas() {
   const { data: roles = [] } = useQuery(myRolesQuery);
   const [abierto, setAbierto] = useState(false);
-  const [actual, setActual] = useState<{ fiesta: Fiesta; foco: boolean } | null>(null);
+  const [actual, setActual] = useState<{ fiesta: Fiesta; foco: boolean; md?: string | undefined } | null>(null);
 
   // Apertura automática: una vez por día, por usuario, en esta PC
   useEffect(() => {
@@ -227,22 +327,25 @@ export function SaludoFiestas() {
       guardar(clave);
       setActual(f);
       setAbierto(true);
-      void festejo(f.fiesta, f.foco);
+      void festejo(f.fiesta, f.foco, esFinDeAnio(f.md));
     });
     return () => {
       cancelado = true;
     };
   }, []);
 
-  // Vista previa para admin/senior: ?saludo=navidad | ?saludo=anonuevo
+  // Vista previa para admin/senior: ?saludo=navidad | anonuevo | anonuevo31 (el 31) | anonuevo1 (el 1.º)
   useEffect(() => {
     if (!canEdit(roles)) return;
     const p = new URLSearchParams(window.location.search).get("saludo");
-    if (p !== "navidad" && p !== "anonuevo") return;
-    setActual({ fiesta: p, foco: true });
+    const md = p === "anonuevo31" ? "12-31" : p === "anonuevo1" ? "01-01" : undefined;
+    const fiesta: Fiesta | null = p === "navidad" ? "navidad" : p?.startsWith("anonuevo") ? "anonuevo" : null;
+    if (!fiesta) return;
+    setActual({ fiesta, foco: true, md });
     setAbierto(true);
-    void festejo(p, true);
-    if (p === "navidad") window.setTimeout(vueloPapaNoel, 900);
+    void festejo(fiesta, true, esFinDeAnio(md));
+    if (fiesta === "navidad") window.setTimeout(vueloPapaNoel, 900);
+    if (esFinDeAnio(md)) window.setTimeout(() => estrellaFugazPantalla(3), 1200);
   }, [roles]);
 
   // Botón «Ver saludo» del Inicio
@@ -252,8 +355,9 @@ export function SaludoFiestas() {
       if (!f) return;
       setActual(f);
       setAbierto(true);
-      void festejo(f.fiesta, f.foco);
+      void festejo(f.fiesta, f.foco, esFinDeAnio(f.md));
       if (f.fiesta === "navidad") window.setTimeout(vueloPapaNoel, 600);
+      if (esFinDeAnio(f.md)) window.setTimeout(() => estrellaFugazPantalla(2), 900);
     };
     window.addEventListener(EVENTO, abrir);
     return () => window.removeEventListener(EVENTO, abrir);
@@ -270,20 +374,22 @@ export function SaludoFiestas() {
     }
   };
   const anio = Number(hoyCba().slice(0, 4)) + (actual.fiesta === "anonuevo" && hoyCba().slice(5, 7) === "12" ? 1 : 0);
+  const an = actual.fiesta === "anonuevo" ? textosAnoNuevo(actual.md, anio) : null;
 
   return (
     <Dialog open={abierto} onOpenChange={cambiar}>
       <DialogContent className="max-w-lg overflow-hidden rounded-2xl border border-gold/30 bg-transparent p-0 shadow-2xl [&>button]:z-10 [&>button]:text-ink-foreground">
         <div className="ink-panel relative rounded-2xl px-14 pb-9 pt-14 text-center">
           <ElementosFlotantes fiesta={actual.fiesta} />
-          <p className="eyebrow relative">{t.eyebrow(anio)}</p>
+          <p className="eyebrow relative">{an?.eyebrow ?? t.eyebrow(anio)}</p>
           <p className="relative mt-5 text-5xl" aria-hidden>
             {actual.fiesta === "navidad" ? "🎄" : "🥂"}
           </p>
-          <DialogTitle className="relative mx-auto mt-5 max-w-sm text-balance font-serif text-3xl leading-snug md:text-[2.1rem]">{t.titulo}</DialogTitle>
+          <DialogTitle className="relative mx-auto mt-5 max-w-sm text-balance font-serif text-3xl leading-snug md:text-[2.1rem]">{an?.titulo ?? t.titulo}</DialogTitle>
           <DialogDescription className="relative mx-auto mt-5 max-w-sm text-balance text-base leading-relaxed text-ink-foreground/85">
             {t.mensaje}
           </DialogDescription>
+          {esFinDeAnio(actual.md) && <CuentaRegresiva anio={anio} />}
           <p className="relative mt-5 text-sm text-gold-soft">Mansilla Garzón &amp; Asoc.</p>
           <Button className="relative mt-6" onClick={() => cambiar(false)}>
             ¡Gracias!

@@ -41,7 +41,7 @@ import { ResenasInicio } from "@/components/resenas";
 import { KudosWall } from "@/components/kudos-wall";
 import { Gallery } from "@/components/gallery";
 import { Seccion } from "@/components/seccion";
-import { BotonSaludo, VueloNavidad } from "@/components/saludo-fiestas";
+import { BotonSaludo, ShowFinDeAnio, VueloNavidad } from "@/components/saludo-fiestas";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({
@@ -123,6 +123,7 @@ function Dashboard() {
         <TuDia />
         <BotonSaludo />
         <VueloNavidad />
+        <ShowFinDeAnio />
       </section>
 
       <SaludosRecibidos />
