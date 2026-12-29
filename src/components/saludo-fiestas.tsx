@@ -410,7 +410,7 @@ export function BotonSaludo() {
     <button
       type="button"
       onClick={() => window.dispatchEvent(new Event(EVENTO))}
-      className="relative mt-3 inline-flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground"
+      className="relative mt-4 inline-flex items-center gap-2 rounded-full border border-gold/50 bg-gold/10 px-4 py-1.5 text-sm font-medium text-foreground shadow-sm transition-colors hover:bg-gold/20"
     >
       <span aria-hidden>{f.fiesta === "navidad" ? "🎄" : "🥂"}</span> {TEXTO[f.fiesta].boton}
     </button>
