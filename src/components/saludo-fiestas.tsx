@@ -402,17 +402,10 @@ export function SaludoFiestas() {
 
 /** Botón discreto para el Inicio: solo aparece en las fechas del saludo. */
 export function BotonSaludo() {
-  const hoy = hoyCba();
-  const f = fiestaDe(hoy);
-  const [cerrado, setCerrado] = useState(() => !!f && !!leer(claveCerrado(f.fiesta, hoy)));
-  useEffect(() => {
-    const ver = () => setCerrado(!!f && !!leer(claveCerrado(f.fiesta, hoyCba())));
-    window.addEventListener(CERRADO, ver);
-    return () => window.removeEventListener(CERRADO, ver);
-  }, [f?.fiesta]);
-  // Fuera de las fechas no aparece nada. Si ya lo cerraste hoy se oculta, salvo los días de foco
-  // (24 y 25 en Navidad; 30, 31 y 1.º en Año Nuevo), en que se puede repetir las veces que quieras.
-  if (!f || (cerrado && !f.foco)) return null;
+  const f = fiestaDe(hoyCba());
+  // Durante todas las fechas de la fiesta el botón queda visible para volver a ver el saludo
+  // las veces que se quiera, aunque ya se haya cerrado hoy. Fuera de las fechas no aparece nada.
+  if (!f) return null;
   return (
     <button
       type="button"
