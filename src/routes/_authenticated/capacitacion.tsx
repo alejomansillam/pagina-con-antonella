@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
+  BookOpenCheck,
   ArrowRight,
   BarChart3,
   MessagesSquare,
@@ -19,6 +20,7 @@ import {
 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
+import { TuCapacitacion } from "@/components/tu-capacitacion";
 
 export const Route = createFileRoute("/_authenticated/capacitacion")({
   head: () => ({
@@ -160,6 +162,14 @@ function Capacitacion() {
           ))}
         </nav>
       </header>
+
+      {/* Tus lecturas: checklist, qué leer ahora y ruta de inducción (antes en el Inicio) */}
+      <section id="tus-lecturas" className="scroll-mt-24 space-y-6">
+        <h2 className="flex items-center gap-3 font-display text-2xl md:text-3xl">
+          <BookOpenCheck className="size-6 text-primary" aria-hidden /> Tus lecturas y ruta de inducción
+        </h2>
+        <TuCapacitacion />
+      </section>
 
       {/* 1. Contexto */}
       <Seccion {...SECCIONES[0]}>
