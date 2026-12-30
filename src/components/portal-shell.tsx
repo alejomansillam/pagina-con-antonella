@@ -88,7 +88,8 @@ const MENUS = [
         to: "/envios",
         label: "Cronograma de envíos",
         icon: CalendarRange,
-        hint: "Qué sale cada día y por qué canal",
+        hint: "Qué sale cada día y por qué canal (admin y senior)",
+        soloEditores: true,
       },
       {
         to: "/plantillas",
@@ -176,10 +177,12 @@ const navLinkClass =
 /** Menú completo del portal: se usa en la barra lateral y, en pantallas angostas, en el cajón. */
 function Navegacion({
   isAdmin,
+  editor,
   unread,
   onNavigate,
 }: {
   isAdmin: boolean;
+  editor: boolean;
   unread: number;
   onNavigate?: () => void;
 }) {
@@ -213,7 +216,7 @@ function Navegacion({
       {MENUS.map((menu) => (
         <div key={menu.label} className="mt-4">
           <p className="px-2.5 pb-1 text-xs font-medium text-gold-soft/80">{menu.label}</p>
-          {menu.items.map(enlace)}
+          {menu.items.filter((i) => editor || !("soloEditores" in i && i.soloEditores)).map(enlace)}
           {isAdmin && menu.label === "Equipo y agenda" && enlace(ACCESOS)}
         </div>
       ))}
@@ -267,7 +270,7 @@ export function PortalShell({ children }: { children: ReactNode }) {
     <div className="min-h-screen bg-background lg:pl-60">
       <aside className="fixed inset-y-0 left-0 z-40 hidden w-60 flex-col bg-ink text-ink-foreground lg:flex print:hidden">
         <BrandLock to="/dashboard" tone="inverted" className="px-5 pb-5 pt-4" />
-        <Navegacion isAdmin={isAdmin} unread={unread} />
+        <Navegacion isAdmin={isAdmin} editor={isAdmin || roles.includes("senior")} unread={unread} />
       </aside>
 
       <header className="glass-bar sticky top-0 z-30 border-b border-border print:hidden">
@@ -286,7 +289,7 @@ export function PortalShell({ children }: { children: ReactNode }) {
               <SheetTitle className="px-5 pb-4 pt-4 text-left">
                 <BrandLock to="/dashboard" tone="inverted" />
               </SheetTitle>
-              <Navegacion isAdmin={isAdmin} unread={unread} onNavigate={() => setMenuOpen(false)} />
+              <Navegacion isAdmin={isAdmin} editor={isAdmin || roles.includes("senior")} unread={unread} onNavigate={() => setMenuOpen(false)} />
             </SheetContent>
           </Sheet>
 

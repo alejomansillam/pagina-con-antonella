@@ -105,7 +105,7 @@ function CronogramaEnvios() {
   const [mesSel, setMesSel] = useState(() => ({ anio: +hoy.slice(0, 4), mes: +hoy.slice(5, 7) - 1 }));
   const [vista, setVista] = useState<"mes" | "lista">("mes");
   const [filtro, setFiltro] = useState<string>("todas-las-carteras");
-  const { data: roles = [] } = useQuery(myRolesQuery);
+  const { data: roles = [], isLoading: cargandoRoles } = useQuery(myRolesQuery);
   const editor = canEdit(roles);
 
   const semanas = useMemo(() => semanasDelMes(mesSel.anio, mesSel.mes), [mesSel]);
@@ -147,6 +147,11 @@ function CronogramaEnvios() {
     });
   const tituloMes = mayus(new Date(mesSel.anio, mesSel.mes, 1).toLocaleDateString("es-AR", { month: "long", year: "numeric" }));
   const delMes = visibles.filter((e) => +e.fecha.slice(5, 7) - 1 === mesSel.mes && !e.sin_envio);
+
+  // Solo administradores y seniors.
+  if (cargandoRoles) return <p className="text-sm text-muted-foreground">Cargando…</p>;
+  if (!editor)
+    return <p className="text-muted-foreground">El cronograma de envíos lo ven solo los administradores y seniors.</p>;
 
   return (
     <div className="space-y-6">
