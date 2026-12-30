@@ -22,6 +22,7 @@ import { Route as AuthenticatedConstanciasRouteImport } from './routes/_authenti
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedDirectorioRouteImport } from './routes/_authenticated/directorio'
 import { Route as AuthenticatedDocumentosRouteImport } from './routes/_authenticated/documentos'
+import { Route as AuthenticatedEnviosRouteImport } from './routes/_authenticated/envios'
 import { Route as AuthenticatedEquiposRouteImport } from './routes/_authenticated/equipos'
 import { Route as AuthenticatedInformacionRouteImport } from './routes/_authenticated/informacion'
 import { Route as AuthenticatedInstitucionalRouteImport } from './routes/_authenticated/institucional'
@@ -106,6 +107,11 @@ const AuthenticatedDirectorioRoute = AuthenticatedDirectorioRouteImport.update({
 const AuthenticatedDocumentosRoute = AuthenticatedDocumentosRouteImport.update({
   id: '/documentos',
   path: '/documentos',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedEnviosRoute = AuthenticatedEnviosRouteImport.update({
+  id: '/envios',
+  path: '/envios',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedEquiposRoute = AuthenticatedEquiposRouteImport.update({
@@ -218,6 +224,7 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/directorio': typeof AuthenticatedDirectorioRoute
   '/documentos': typeof AuthenticatedDocumentosRoute
+  '/envios': typeof AuthenticatedEnviosRoute
   '/equipos': typeof AuthenticatedEquiposRoute
   '/informacion': typeof AuthenticatedInformacionRoute
   '/institucional': typeof AuthenticatedInstitucionalRoute
@@ -250,6 +257,7 @@ export interface FileRoutesByTo {
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/directorio': typeof AuthenticatedDirectorioRoute
   '/documentos': typeof AuthenticatedDocumentosRoute
+  '/envios': typeof AuthenticatedEnviosRoute
   '/equipos': typeof AuthenticatedEquiposRoute
   '/informacion': typeof AuthenticatedInformacionRoute
   '/institucional': typeof AuthenticatedInstitucionalRoute
@@ -284,6 +292,7 @@ export interface FileRoutesById {
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/directorio': typeof AuthenticatedDirectorioRoute
   '/_authenticated/documentos': typeof AuthenticatedDocumentosRoute
+  '/_authenticated/envios': typeof AuthenticatedEnviosRoute
   '/_authenticated/equipos': typeof AuthenticatedEquiposRoute
   '/_authenticated/informacion': typeof AuthenticatedInformacionRoute
   '/_authenticated/institucional': typeof AuthenticatedInstitucionalRoute
@@ -318,6 +327,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/directorio'
     | '/documentos'
+    | '/envios'
     | '/equipos'
     | '/informacion'
     | '/institucional'
@@ -350,6 +360,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/directorio'
     | '/documentos'
+    | '/envios'
     | '/equipos'
     | '/informacion'
     | '/institucional'
@@ -383,6 +394,7 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard'
     | '/_authenticated/directorio'
     | '/_authenticated/documentos'
+    | '/_authenticated/envios'
     | '/_authenticated/equipos'
     | '/_authenticated/informacion'
     | '/_authenticated/institucional'
@@ -500,6 +512,13 @@ declare module '@tanstack/react-router' {
       path: '/documentos'
       fullPath: '/documentos'
       preLoaderRoute: typeof AuthenticatedDocumentosRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/envios': {
+      id: '/_authenticated/envios'
+      path: '/envios'
+      fullPath: '/envios'
+      preLoaderRoute: typeof AuthenticatedEnviosRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/equipos': {
@@ -642,6 +661,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedDirectorioRoute: typeof AuthenticatedDirectorioRoute
   AuthenticatedDocumentosRoute: typeof AuthenticatedDocumentosRoute
+  AuthenticatedEnviosRoute: typeof AuthenticatedEnviosRoute
   AuthenticatedEquiposRoute: typeof AuthenticatedEquiposRoute
   AuthenticatedInformacionRoute: typeof AuthenticatedInformacionRoute
   AuthenticatedInstitucionalRoute: typeof AuthenticatedInstitucionalRoute
@@ -673,6 +693,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   AuthenticatedDirectorioRoute: AuthenticatedDirectorioRoute,
   AuthenticatedDocumentosRoute: AuthenticatedDocumentosRoute,
+  AuthenticatedEnviosRoute: AuthenticatedEnviosRoute,
   AuthenticatedEquiposRoute: AuthenticatedEquiposRoute,
   AuthenticatedInformacionRoute: AuthenticatedInformacionRoute,
   AuthenticatedInstitucionalRoute: AuthenticatedInstitucionalRoute,

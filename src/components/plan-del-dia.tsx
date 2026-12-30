@@ -6,7 +6,9 @@ import { toast } from "sonner";
 
 import { supabase } from "@/integrations/supabase/client";
 import { canEdit, myRolesQuery } from "@/lib/roles";
-import { CRONOGRAMA_SHEET_ID, enviosCronograma, type Envio } from "@/lib/cronograma.functions";
+import { Link } from "@tanstack/react-router";
+import { enviosCronograma, type Envio } from "@/lib/cronograma.functions";
+import { canalCortoPortal, enviosQuery } from "@/lib/envios";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
@@ -76,13 +78,32 @@ export function GestionDelDia() {
   const editor = canEdit(roles);
   // Detalle del cronograma y enlace para editarlo: administradores del portal (admin y senior).
   const admin = editor;
+  // Envíos del día: salen del Cronograma de envíos del portal. Si la tabla todavía no existe
+  // (falta correr el SQL), se sigue leyendo la planilla de Google Sheets como antes.
+  const portal = useQuery(enviosQuery(hoy, hoy));
   const leerCronograma = useServerFn(enviosCronograma);
-  const { data: envios = [], isError: cronoError } = useQuery({
+  const planilla = useQuery({
     queryKey: ["cronograma_envios", hoy],
     queryFn: () => leerCronograma({ data: { desde: hoy, hasta: hoy } }),
     staleTime: 10 * 60_000,
     retry: false,
+    enabled: portal.isError,
   });
+  const envios: Envio[] = portal.isError
+    ? planilla.data ?? []
+    : (portal.data ?? []).map((e) => ({
+        fecha: e.fecha,
+        cartera: e.sin_envio ? "—" : e.cartera === "todas" ? "Todas" : e.cartera ?? "",
+        padron: e.padron ?? "",
+        tramo: e.tramo ?? "",
+        accion: e.accion,
+        canal: e.sin_envio ? "" : canalCortoPortal(e.canal),
+        plantilla: e.plantilla ?? "",
+        franja: e.franja ?? "",
+        volumen: e.volumen != null ? e.volumen.toLocaleString("es-AR") : "",
+        nota: e.nota ?? "",
+      }));
+  const cronoError = portal.isError && planilla.isError;
   // Quién lo leyó: reacciones por novedad y por los envíos del día.
   const canal = useId();
   const claves = [`envios:${hoy}`, ...items.map((i) => i.id)];
@@ -264,7 +285,7 @@ const canalTipo = (canal: string): Tipo => (/mail|outlook/i.test(canal) ? "mail"
 const canalCorto = (canal: string) => (/meta|whats/i.test(canal) ? "WhatsApp" : /outlook/i.test(canal) ? "Outlook" : /mail/i.test(canal) ? "Mail" : canal.trim() || "—");
 
 /**
- * Envíos del día según la planilla «Cronograma de envíos 1135-1142».
+ * Envíos del día según el Cronograma de envíos del portal (o la planilla, si la tabla aún no existe).
  * Admin: detalle completo y acceso a editar la planilla. Equipo: versión simple (cartera, qué sale y por dónde).
  */
 function Cronograma({ envios, admin, error, pie }: { envios: Envio[]; admin: boolean; error: boolean; pie: React.ReactNode }) {
@@ -279,23 +300,18 @@ function Cronograma({ envios, admin, error, pie }: { envios: Envio[]; admin: boo
           <CalendarClock className="size-4 text-primary" aria-hidden /> Envíos programados hoy
         </p>
         {admin && (
-          <a
-            href={`https://docs.google.com/spreadsheets/d/${CRONOGRAMA_SHEET_ID}/edit`}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
-          >
-            Editar cronograma <ExternalLink className="size-3" aria-hidden />
-          </a>
+          <Link to="/envios" className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline">
+            Ver o agregar envíos <ExternalLink className="size-3" aria-hidden />
+          </Link>
         )}
       </div>
 
       {error && admin && (
         <p className="mt-2 text-sm text-muted-foreground">
-          No se pudo leer el cronograma. En Google Sheets, compartilo como «Cualquier persona con el enlace: lector».
+          No se pudo leer el cronograma de envíos.
         </p>
       )}
-      {!error && envios.length === 0 && admin && <p className="mt-2 text-sm text-muted-foreground">El cronograma no tiene envíos para hoy.</p>}
+      {!error && envios.length === 0 && admin && <p className="mt-2 text-sm text-muted-foreground">No hay envíos cargados para hoy.</p>}
       {sinEnvio && <p className="mt-2 text-sm text-muted-foreground">Hoy no hay envío por Meta: día para atender el remanente.</p>}
 
       {reales.length > 0 && (

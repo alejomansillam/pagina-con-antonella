@@ -17,6 +17,7 @@ import {
   Lightbulb,
   Menu,
   CalendarClock,
+  CalendarRange,
   CalendarDays,
   BarChart3,
   HeartHandshake,
@@ -82,6 +83,12 @@ const MENUS = [
         label: "Planes de pago",
         icon: CalendarClock,
         hint: "Seguimiento, alertas y vencimientos",
+      },
+      {
+        to: "/envios",
+        label: "Cronograma de envíos",
+        icon: CalendarRange,
+        hint: "Qué sale cada día y por qué canal",
       },
       {
         to: "/plantillas",
